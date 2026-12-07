@@ -1,9 +1,16 @@
 package hearthacct
 
-import (
-	"math/rand"
-	"testing"
-)
+import "testing"
+
+// lcg is a tiny deterministic generator, so the test needs no math/rand.
+type lcg struct{ s uint64 }
+
+func (g *lcg) next() uint64 {
+	g.s = g.s*6364136223846793005 + 1442695040888963407
+	return g.s >> 1
+}
+func (g *lcg) Intn(n int) int       { return int(g.next() % uint64(n)) }
+func (g *lcg) Int63n(n int64) int64 { return int64(g.next() % uint64(n)) }
 
 func newOwner(reserve int64) *Owner { o := NewOwner(); o.Reserve = reserve; return o }
 
@@ -118,7 +125,7 @@ func TestNegativeAndOverdraftRejected(t *testing.T) {
 // Invariants under random activity: nobody is ever credited more than was
 // added, principal is conserved, and dust stays in the vault.
 func TestRandomSimulationInvariants(t *testing.T) {
-	r := rand.New(rand.NewSource(42))
+	r := &lcg{s: 42}
 	for round := 0; round < 200; round++ {
 		p := NewPool()
 		var owners []*Owner
@@ -174,5 +181,20 @@ func TestRandomSimulationInvariants(t *testing.T) {
 		if staked != p.TotalStaked {
 			t.Fatalf("round %d: stake sum %d != total %d", round, staked, p.TotalStaked)
 		}
+	}
+}
+
+func TestMulDivWideProducts(t *testing.T) {
+	if v, err := mulDiv(1<<63, 4, 8); err != nil || v != 1<<62 {
+		t.Fatalf("wide: %d %v", v, err)
+	}
+	if _, err := mulDiv(1<<63, 4, 2); err == nil {
+		t.Fatal("overflow not detected")
+	}
+	if _, err := mulDiv(5, 5, 0); err == nil {
+		t.Fatal("divide by zero not detected")
+	}
+	if v, _ := mulDiv(7, 3, 2); v != 10 {
+		t.Fatalf("floor: %d", v)
 	}
 }
