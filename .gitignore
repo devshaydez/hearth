@@ -1,0 +1,10 @@
+# secrets: never commit
+.env
+.env.*
+*.key
+*.mnemonic
+# tooling
+node_modules/
+.vercel/
+dist/
+.DS_Store
