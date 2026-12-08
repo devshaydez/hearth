@@ -5,6 +5,8 @@
 package hearth_vault
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"strconv"
 	"time"
 
@@ -74,6 +76,9 @@ type Account struct {
 	LastYieldAt    int64
 	DepositsPaused bool
 	GuardTriggered string           // last rule that fired, for the dashboard
+	BreakGlassHash string           // hex SHA-256 of the owner's secret ("" = not set up)
+	Frozen         bool             // true once break-glass has run: owner-key actions are locked
+	BreakDest      address          // where break-glass proceeds go, fixed at reveal
 	YieldSpent     map[string]int64 // yield paid out, per token (for Audit)
 }
 
@@ -84,7 +89,29 @@ var (
 	tokens   = []string{GNS, WUGNOT}
 	harvest  int64 // times Harvest ran
 	readyGNS int64 // collected from GnoSwap after a lockup, waiting to be claimed
+	commits  = map[string]*Commit{}
 )
+
+// MinRevealDelay is how long a break-glass commit must wait before it can be
+// revealed, so a reveal never lands in the same moment as its commit.
+const MinRevealDelay = 10
+
+// Commit is a pending break-glass commit, keyed by owner and committer.
+type Commit struct {
+	Hash string
+	At   int64
+}
+
+func hashHex(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:])
+}
+
+func requireLive(a *Account) {
+	if a.Frozen {
+		panic("account is frozen by break-glass")
+	}
+}
 
 func supported(tok string) bool { return tok == GNS || tok == WUGNOT }
 
@@ -139,6 +166,7 @@ func Deposit(cur realm, amount, reserve int64) {
 	}
 	self := cur.Address()
 	a := account(caller)
+	requireLive(a)
 	if a.DepositsPaused {
 		panic("deposits are paused by a safety rule")
 	}
@@ -189,6 +217,7 @@ func Harvest(cur realm) {
 func AddOrder(cur realm, payee address, token string, kind int, amount, periodSecs int64, funding int, capCap, reserveFloor int64) int {
 	caller := cur.Previous().Address()
 	a := account(caller)
+	requireLive(a)
 	if len(a.Orders) >= MaxOrders {
 		panic("too many orders")
 	}
@@ -239,6 +268,9 @@ func Tick(cur realm, owner address) {
 	a, ok := accts[owner]
 	if !ok {
 		panic("unknown owner")
+	}
+	if a.Frozen {
+		return
 	}
 	now := time.Now().Unix()
 	if a.LastTick != 0 && now-a.LastTick < MinTickSecs {
@@ -307,6 +339,7 @@ func SetMandate(cur realm, maxLockupSecs int64, exitOnLockup bool, stallWindowSe
 		panic("negative limit")
 	}
 	a := account(caller)
+	requireLive(a)
 	a.Mandate = hearthrules.Mandate{
 		MaxLockupSecs: maxLockupSecs, ExitOnLockup: exitOnLockup,
 		StallWindowSecs: stallWindowSecs, ExitOnStall: exitOnStall,
@@ -366,6 +399,119 @@ func startExit(cur realm, owner address, a *Account, rule string) {
 	chain.Emit("GuardTriggered", "owner", owner.String(), "rule", rule, "action", "exit", "amount", i64(staked))
 }
 
+// SetBreakGlass stores the SHA-256 (lowercase hex) of a secret only the owner
+// knows. Keep the secret OFF the wallet that holds this account, for example
+// on paper. Set it up before you need it.
+func SetBreakGlass(cur realm, secretHash string) {
+	caller := cur.Previous().Address()
+	a := account(caller)
+	requireLive(a)
+	if len(secretHash) != 64 {
+		panic("secretHash must be 64 hex characters")
+	}
+	a.BreakGlassHash = secretHash
+	chain.Emit("BreakGlassSet", "owner", caller.String())
+}
+
+// PanicCommit records a commitment h = sha256(secret|destination|nonce). Any
+// address may send it, so the owner can use a fresh safe wallet. Commits are
+// keyed by (owner, sender): a thief holding the owner's key cannot overwrite
+// a commit made from another wallet.
+func PanicCommit(cur realm, owner address, h string) {
+	sender := cur.Previous().Address()
+	if _, ok := accts[owner]; !ok {
+		panic("unknown owner")
+	}
+	if len(h) != 64 {
+		panic("h must be 64 hex characters")
+	}
+	commits[owner.String()+"/"+sender.String()] = &Commit{Hash: h, At: time.Now().Unix()}
+	chain.Emit("PanicCommitted", "owner", owner.String(), "sender", sender.String())
+}
+
+// PanicReveal proves knowledge of the secret and fixes the destination. It
+// freezes the account, cancels its orders, sends the liquid reserve and any
+// credited yield to `dest` at once, and starts unstaking the principal, which
+// ClaimBreakGlass later pays to `dest` and nowhere else.
+func PanicReveal(cur realm, owner address, secret string, dest address, nonce string) {
+	sender := cur.Previous().Address()
+	a, ok := accts[owner]
+	if !ok {
+		panic("unknown owner")
+	}
+	requireLive(a)
+	if a.BreakGlassHash == "" || hashHex(secret) != a.BreakGlassHash {
+		panic("wrong secret")
+	}
+	k := owner.String() + "/" + sender.String()
+	c, ok := commits[k]
+	if !ok {
+		panic("no commit from this sender")
+	}
+	now := time.Now().Unix()
+	if now-c.At < MinRevealDelay {
+		panic("reveal too soon after commit")
+	}
+	if hashHex(secret+"|"+dest.String()+"|"+nonce) != c.Hash {
+		panic("commit does not match this secret, destination and nonce")
+	}
+	delete(commits, k)
+
+	a.Frozen = true
+	a.BreakDest = dest
+	for _, o := range a.Orders {
+		o.State = StateCancelled
+	}
+	// settle first so earned yield is included, then pay out what is liquid
+	settle(a)
+	if a.Acc.Reserve > 0 {
+		amt := a.Acc.Reserve
+		a.Acc.Reserve = 0
+		gns.Transfer(cross(cur), dest, amt)
+	}
+	for _, tok := range tokens {
+		if amt := a.Acc.Credited[tok]; amt > 0 {
+			if err := a.Acc.Spend(tok, amt); err != nil {
+				panic(err.Error())
+			}
+			a.YieldSpent[tok] += amt
+			send(cur, tok, dest, amt)
+		}
+	}
+	if staked := a.Acc.Staked; staked > 0 {
+		if err := pool.Unstake(a.Acc, staked); err != nil {
+			panic(err.Error())
+		}
+		staker.Undelegate(cross(cur), cur.Address(), staked)
+		a.Exiting += staked
+		a.ExitReadyAt = now + staker.GetUnDelegationLockupPeriod()
+	}
+	chain.Emit("BreakGlass", "owner", owner.String(), "destination", dest.String(), "exiting", i64(a.Exiting))
+}
+
+// ClaimBreakGlass pays a frozen account's unstaked principal to the destination
+// fixed at reveal, once GnoSwap's lockup has passed. Anyone may call it.
+func ClaimBreakGlass(cur realm, owner address) {
+	a, ok := accts[owner]
+	if !ok || !a.Frozen || a.Exiting <= 0 {
+		panic("nothing to claim")
+	}
+	if time.Now().Unix() < a.ExitReadyAt {
+		panic("lockup has not finished")
+	}
+	if readyGNS < a.Exiting {
+		readyGNS += staker.CollectUndelegatedGns(cross(cur))
+	}
+	if readyGNS < a.Exiting {
+		panic("GnoSwap has not released the GNS yet")
+	}
+	amt := a.Exiting
+	a.Exiting = 0
+	readyGNS -= amt
+	gns.Transfer(cross(cur), a.BreakDest, amt)
+	chain.Emit("BreakGlassClaimed", "owner", owner.String(), "destination", a.BreakDest.String(), "amount", i64(amt))
+}
+
 // ClaimWithdraw pays the caller their exiting GNS once GnoSwap's lockup has
 // passed.
 func ClaimWithdraw(cur realm) {
@@ -374,6 +520,7 @@ func ClaimWithdraw(cur realm) {
 	if !ok || a.Exiting <= 0 {
 		panic("nothing to claim")
 	}
+	requireLive(a)
 	if time.Now().Unix() < a.ExitReadyAt {
 		panic("lockup has not finished")
 	}
@@ -399,6 +546,7 @@ func ReserveWithdraw(cur realm, amount int64) {
 	if !ok || amount <= 0 || amount > a.Acc.Reserve {
 		panic("bad amount")
 	}
+	requireLive(a)
 	a.Acc.Reserve -= amount
 	gns.Transfer(cross(cur), caller, amount)
 	chain.Emit("ReserveWithdrawn", "owner", caller.String(), "amount", i64(amount))
@@ -474,6 +622,7 @@ func Stats() (totalStaked int64, accounts int, harvests int64) {
 func RequestWithdraw(cur realm, amount int64) {
 	caller := cur.Previous().Address()
 	a := account(caller)
+	requireLive(a)
 	if err := pool.Unstake(a.Acc, amount); err != nil {
 		panic(err.Error())
 	}
