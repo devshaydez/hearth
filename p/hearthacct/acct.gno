@@ -64,8 +64,8 @@ func NewPool() *Pool {
 
 // Owner holds one depositor's ledgers.
 type Owner struct {
-	Staked   int64            // principal that earns
-	Reserve  int64            // liquid principal, does not earn
+	Staked   int64             // principal that earns
+	Reserve  int64             // liquid principal, does not earn
 	Debt     map[string]uint64 // accumulator checkpoint per token
 	Credited map[string]int64  // claimable yield per token
 }
