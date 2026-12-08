@@ -11,6 +11,9 @@ import (
 	"chain"
 
 	"gno.land/p/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearthacct"
+	"gno.land/p/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearthrules"
+	hguard "gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_guard"
+	payees "gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_payees"
 	"gno.land/r/gnoland/wugnot"
 	"gno.land/r/gnoswap/gns"
 	"gno.land/r/gnoswap/gov/staker"
@@ -22,6 +25,10 @@ const (
 
 	// GnoSwap governance staker (proxy realm) address; GNS allowances go here.
 	StakerAddr address = "g1em9s40nfrwd2aqn9ypjv7d9x9z9c8uk5uxrza9"
+
+	// This realm's own address, derived from its deployed path
+	// gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault.
+	VaultAddr address = "g1ka8p0yf39ec7zpndalekvfgx4w5yxhc00hyuad"
 
 	MaxOrders   = 10
 	MinTickSecs = 30
@@ -62,14 +69,21 @@ type Account struct {
 	Exiting     int64
 	ExitReadyAt int64
 	LastTick    int64
+
+	Mandate        hearthrules.Mandate
+	LastYieldAt    int64
+	DepositsPaused bool
+	GuardTriggered string           // last rule that fired, for the dashboard
+	YieldSpent     map[string]int64 // yield paid out, per token (for Audit)
 }
 
 var (
-	pool    = hearthacct.NewPool()
-	accts   = map[address]*Account{}
-	owners  []address
-	tokens  = []string{GNS, WUGNOT}
-	harvest int64 // times Harvest ran
+	pool     = hearthacct.NewPool()
+	accts    = map[address]*Account{}
+	owners   []address
+	tokens   = []string{GNS, WUGNOT}
+	harvest  int64 // times Harvest ran
+	readyGNS int64 // collected from GnoSwap after a lockup, waiting to be claimed
 )
 
 func supported(tok string) bool { return tok == GNS || tok == WUGNOT }
@@ -92,7 +106,7 @@ func send(cur realm, tok string, to address, amt int64) {
 func account(who address) *Account {
 	a, ok := accts[who]
 	if !ok {
-		a = &Account{Acc: hearthacct.NewOwner(), Earned: map[string]int64{}, NextID: 1}
+		a = &Account{Acc: hearthacct.NewOwner(), Earned: map[string]int64{}, YieldSpent: map[string]int64{}, NextID: 1}
 		accts[who] = a
 		owners = append(owners, who)
 	}
@@ -109,7 +123,10 @@ func settle(a *Account) {
 		if err := pool.Settle(a.Acc, tok); err != nil {
 			panic(err.Error())
 		}
-		a.Earned[tok] += a.Acc.Credited[tok] - before
+		if got := a.Acc.Credited[tok] - before; got > 0 {
+			a.Earned[tok] += got
+			a.LastYieldAt = time.Now().Unix()
+		}
 	}
 }
 
@@ -121,10 +138,16 @@ func Deposit(cur realm, amount, reserve int64) {
 		panic("bad amounts")
 	}
 	self := cur.Address()
+	a := account(caller)
+	if a.DepositsPaused {
+		panic("deposits are paused by a safety rule")
+	}
 	gns.TransferFrom(cross(cur), caller, self, amount)
 
-	a := account(caller)
 	a.Acc.Reserve += amount
+	if a.LastYieldAt == 0 {
+		a.LastYieldAt = time.Now().Unix()
+	}
 	toStake := amount - reserve
 	if toStake > 0 {
 		if err := pool.Stake(a.Acc, toStake); err != nil {
@@ -171,6 +194,9 @@ func AddOrder(cur realm, payee address, token string, kind int, amount, periodSe
 	}
 	if !supported(token) || amount <= 0 || periodSecs <= 0 {
 		panic("bad order")
+	}
+	if payee != caller && !payees.IsAccepted(caller, payee) {
+		panic("payee has not accepted")
 	}
 	if kind == KindPercent && amount > 10000 {
 		panic("percent above 100%")
@@ -220,6 +246,7 @@ func Tick(cur realm, owner address) {
 	}
 	a.LastTick = now
 	settle(a)
+	runGuard(cur, owner, a, now)
 
 	for _, o := range a.Orders {
 		if o.State != StateActive || !hearthacct.DueAt(o.NextDue, now) {
@@ -247,6 +274,7 @@ func Tick(cur realm, owner address) {
 			if err := a.Acc.Spend(o.Token, plan.FromYield); err != nil {
 				panic(err.Error())
 			}
+			a.YieldSpent[o.Token] += plan.FromYield
 		}
 		if plan.FromCapital > 0 {
 			a.Acc.Reserve -= plan.FromCapital
@@ -270,6 +298,162 @@ func Tick(cur realm, owner address) {
 			chain.Emit("OrderFailed", "owner", owner.String(), "id", strconv.Itoa(o.ID), "reason", plan.Reason)
 		}
 	}
+}
+
+// SetMandate stores the caller's rulebook. A zero limit switches a rule off.
+func SetMandate(cur realm, maxLockupSecs int64, exitOnLockup bool, stallWindowSecs int64, exitOnStall bool) {
+	caller := cur.Previous().Address()
+	if maxLockupSecs < 0 || stallWindowSecs < 0 {
+		panic("negative limit")
+	}
+	a := account(caller)
+	a.Mandate = hearthrules.Mandate{
+		MaxLockupSecs: maxLockupSecs, ExitOnLockup: exitOnLockup,
+		StallWindowSecs: stallWindowSecs, ExitOnStall: exitOnStall,
+	}
+	chain.Emit("MandateChanged", "owner", caller.String())
+}
+
+// Guard checks one owner's mandate against GnoSwap's live settings and acts
+// only if a rule is broken, using only actions the mandate allows. It is
+// permissionless: the caller cannot choose the action.
+func Guard(cur realm, owner address) {
+	a, ok := accts[owner]
+	if !ok {
+		panic("unknown owner")
+	}
+	runGuard(cur, owner, a, time.Now().Unix())
+}
+
+func runGuard(cur realm, owner address, a *Account, now int64) {
+	verdicts := hguard.Check(a.Mandate, a.LastYieldAt, now)
+	healthy := len(verdicts) == 0
+	if healthy {
+		a.DepositsPaused = false
+		a.GuardTriggered = ""
+	}
+	for _, v := range verdicts {
+		switch v.Action {
+		case hearthrules.ActionPauseDeposits:
+			if !a.DepositsPaused {
+				a.DepositsPaused = true
+				chain.Emit("DepositsPaused", "owner", owner.String(), "rule", v.Rule)
+			}
+		case hearthrules.ActionExit:
+			startExit(cur, owner, a, v.Rule)
+		default:
+			if a.GuardTriggered != v.Rule {
+				chain.Emit("GuardAlert", "owner", owner.String(), "rule", v.Rule, "reason", v.Reason)
+			}
+		}
+		a.GuardTriggered = v.Rule
+	}
+}
+
+// startExit unstakes all of an owner's earning principal and pauses their
+// orders from using it. Only called when the mandate allows it.
+func startExit(cur realm, owner address, a *Account, rule string) {
+	staked := a.Acc.Staked
+	if staked <= 0 {
+		return
+	}
+	if err := pool.Unstake(a.Acc, staked); err != nil {
+		panic(err.Error())
+	}
+	staker.Undelegate(cross(cur), cur.Address(), staked)
+	a.Exiting += staked
+	a.ExitReadyAt = time.Now().Unix() + staker.GetUnDelegationLockupPeriod()
+	chain.Emit("GuardTriggered", "owner", owner.String(), "rule", rule, "action", "exit", "amount", i64(staked))
+}
+
+// ClaimWithdraw pays the caller their exiting GNS once GnoSwap's lockup has
+// passed.
+func ClaimWithdraw(cur realm) {
+	caller := cur.Previous().Address()
+	a, ok := accts[caller]
+	if !ok || a.Exiting <= 0 {
+		panic("nothing to claim")
+	}
+	if time.Now().Unix() < a.ExitReadyAt {
+		panic("lockup has not finished")
+	}
+	if readyGNS < a.Exiting {
+		got := staker.CollectUndelegatedGns(cross(cur))
+		readyGNS += got
+	}
+	if readyGNS < a.Exiting {
+		panic("GnoSwap has not released the GNS yet")
+	}
+	amt := a.Exiting
+	a.Exiting = 0
+	readyGNS -= amt
+	gns.Transfer(cross(cur), caller, amt)
+	chain.Emit("WithdrawClaimed", "owner", caller.String(), "amount", i64(amt))
+}
+
+// ReserveWithdraw returns liquid reserve GNS to the caller at once (it was
+// never staked, so there is no lockup).
+func ReserveWithdraw(cur realm, amount int64) {
+	caller := cur.Previous().Address()
+	a, ok := accts[caller]
+	if !ok || amount <= 0 || amount > a.Acc.Reserve {
+		panic("bad amount")
+	}
+	a.Acc.Reserve -= amount
+	gns.Transfer(cross(cur), caller, amount)
+	chain.Emit("ReserveWithdrawn", "owner", caller.String(), "amount", i64(amount))
+}
+
+// Audit recomputes the vault's invariants from its own state and the token
+// balances. Anyone can call it. It never changes anything.
+func Audit() (bool, string) { return audit(VaultAddr) }
+
+func audit(self address) (bool, string) {
+	ok := true
+	report := ""
+	fail := func(msg string) { ok = false; report += "FAIL: " + msg + "\n" }
+
+	var staked int64
+	for _, w := range owners {
+		staked += accts[w].Acc.Staked
+	}
+	if staked != pool.TotalStaked {
+		fail("sum of owner stakes does not equal total staked")
+	} else {
+		report += "ok: owner stakes add up to total staked\n"
+	}
+
+	for _, tok := range tokens {
+		var credited, spent int64
+		for _, w := range owners {
+			credited += accts[w].Acc.Credited[tok]
+			spent += accts[w].YieldSpent[tok]
+		}
+		if credited+spent+pool.Unallocated[tok] > pool.TotalYield[tok] {
+			fail("yield credited plus spent exceeds yield received in " + tok)
+		} else {
+			report += "ok: no one is credited more yield than was received in " + tok + "\n"
+		}
+		owed := credited + pool.Unallocated[tok]
+		if tok == GNS {
+			var reserve int64
+			for _, w := range owners {
+				reserve += accts[w].Acc.Reserve
+			}
+			owed += reserve + readyGNS
+		}
+		if balanceOf(tok, self) < owed {
+			fail("vault balance of " + tok + " is below what it owes")
+		} else {
+			report += "ok: vault holds enough " + tok + " to cover what it owes\n"
+		}
+	}
+	return ok, report
+}
+
+// Stats is a small read-only summary for the status page.
+func Stats() (totalStaked int64, accounts int, harvests int64) {
+	return pool.TotalStaked, len(owners), harvest
 }
 
 // RequestWithdraw starts unstaking `amount` GNS. It stops earning at once and

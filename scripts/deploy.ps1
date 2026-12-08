@@ -1,0 +1,48 @@
+# Deploys every Hearth package and realm to the Onyx testnet, in dependency
+# order, and stops at the first failure so you can paste the error.
+#
+# Usage (PowerShell, from the repo root):
+#   .\scripts\deploy.ps1                      # deploy everything
+#   .\scripts\deploy.ps1 -Only hearth_vault   # redeploy one piece (see note)
+#
+# Note: a deployed package cannot be overwritten. To fix a bug you deploy a
+# new version under a new path (see docs/DEPLOY.md).
+
+param(
+    [string]$Key = "burner-gno",
+    [string]$Addr = "g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax",
+    [string]$Remote = "https://rpc.onyx.testnets.gno.land:443",
+    [string]$ChainId = "onyx-1",
+    [string]$GasWanted = "200000000",
+    [string]$Only = ""
+)
+
+$steps = @(
+    @{ Name = "hearthacct";   Path = "gno.land/p/$Addr/hearthacct";   Dir = "p/hearthacct" },
+    @{ Name = "hearthrules";  Path = "gno.land/p/$Addr/hearthrules";  Dir = "p/hearthrules" },
+    @{ Name = "hearth_payees";Path = "gno.land/r/$Addr/hearth_payees";Dir = "r/hearth_payees" },
+    @{ Name = "hearth_guard"; Path = "gno.land/r/$Addr/hearth_guard"; Dir = "r/hearth_guard" },
+    @{ Name = "hearth_vault"; Path = "gno.land/r/$Addr/hearth_vault"; Dir = "r/hearth_vault" },
+    @{ Name = "hearth_status";Path = "gno.land/r/$Addr/hearth_status";Dir = "r/hearth_status" }
+)
+
+foreach ($s in $steps) {
+    if ($Only -ne "" -and $s.Name -ne $Only) { continue }
+    Write-Host ""
+    Write-Host "=== Deploying $($s.Name) -> $($s.Path)" -ForegroundColor Cyan
+    gnokey maketx addpkg `
+        -pkgpath $s.Path `
+        -pkgdir $s.Dir `
+        -gas-fee "1000000ugnot" `
+        -gas-wanted $GasWanted `
+        -broadcast `
+        -chainid $ChainId `
+        -remote $Remote `
+        $Key
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "FAILED at $($s.Name). Copy everything above and send it to Claude." -ForegroundColor Red
+        exit 1
+    }
+}
+Write-Host ""
+Write-Host "All done." -ForegroundColor Green

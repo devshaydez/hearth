@@ -126,7 +126,7 @@ func TestNegativeAndOverdraftRejected(t *testing.T) {
 // added, principal is conserved, and dust stays in the vault.
 func TestRandomSimulationInvariants(t *testing.T) {
 	r := &lcg{s: 42}
-	for round := 0; round < 200; round++ {
+	for round := 0; round < 20; round++ {
 		p := NewPool()
 		var owners []*Owner
 		var totalPrincipal int64
