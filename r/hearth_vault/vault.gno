@@ -451,6 +451,19 @@ func audit(self address) (bool, string) {
 	return ok, report
 }
 
+// Owners returns every depositor address, comma-separated, so a keeper knows
+// whom to tick.
+func Owners() string {
+	out := ""
+	for i, w := range owners {
+		if i > 0 {
+			out += ","
+		}
+		out += w.String()
+	}
+	return out
+}
+
 // Stats is a small read-only summary for the status page.
 func Stats() (totalStaked int64, accounts int, harvests int64) {
 	return pool.TotalStaked, len(owners), harvest
