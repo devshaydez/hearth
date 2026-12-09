@@ -1,4 +1,4 @@
 {
-  "functions": { "api/tick.ts": { "maxDuration": 300 } },
+  "functions": { "api/tick.js": { "maxDuration": 300 } },
   "crons": [{ "path": "/api/tick", "schedule": "0 6 * * *" }]
 }

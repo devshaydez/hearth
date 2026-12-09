@@ -69,6 +69,13 @@ missed periods and enforces every rule itself.
 
 To run on demand during a demo, trigger the job from the pinger's dashboard.
 
+## Rebuilding the tick function
+
+`keeper/api/tick.js` is a generated single-file bundle (it inlines the gno
+client libraries, whose ESM-only dependencies Vercel cannot load otherwise).
+After changing anything under `keeper/src`, run `npm run build` in `keeper/`
+and commit the new `api/tick.js`. The source is `src/tickRoute.ts`.
+
 ## Frontend note
 
 Connect button: `https://t.me/<BOT_USERNAME>?start=<connected wallet address>`.

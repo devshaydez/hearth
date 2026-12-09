@@ -58,22 +58,16 @@ async function account(chatId: string, cmd: string, arg: string): Promise<void> 
         return void (await sendMessage(chatId, "Please wait a minute between payout runs."));
       }
       await sendMessage(chatId, "Running payouts for " + addr + "…");
-      // Loaded only when needed, so a problem in the chain library can never
-      // stop /start, /stop or /status from working.
-      const { tickOwner } = await import("./chain.js");
-      const { describe } = await import("./keeper.js");
-      const res = await tickOwner(addr);
-      const walk: unknown[] = [res];
-      const lines: string[] = [];
-      const seen = (v: unknown, d: number): void => {
-        if (d > 8 || v === null || typeof v !== "object") return;
-        if (Array.isArray(v)) return v.forEach((x) => seen(x, d + 1));
-        const o = v as Record<string, unknown>;
-        if (typeof o.type === "string" && Array.isArray(o.attrs)) lines.push(...describe([o as never]));
-        Object.values(o).forEach((x) => seen(x, d + 1));
-      };
-      walk.forEach((x) => seen(x, 0));
-      return void (await sendMessage(chatId, lines.length ? lines.join("\n") : "Nothing was due yet."));
+      // Ticking signs a transaction, so it runs in /api/tick (a bundled
+      // function), not here.
+      const base = process.env.APP_URL ?? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? ""}`;
+      const r = await fetch(`${base}/api/tick?owner=${addr}`, {
+        headers: { authorization: `Bearer ${process.env.CRON_SECRET ?? ""}` },
+        signal: AbortSignal.timeout(55000),
+      });
+      const j = (await r.json()) as { ok?: boolean; lines?: string[]; error?: string };
+      if (!r.ok || !j.ok) throw new Error(j.error ?? `tick ${r.status}`);
+      return void (await sendMessage(chatId, j.lines?.length ? j.lines.join("\n") : "Nothing was due yet."));
     }
     const { readPosition } = await import("./chain.js");
     const p = await readPosition(addr);

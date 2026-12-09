@@ -6,6 +6,7 @@
 import { GnoJSONRPCProvider, GnoWallet } from "@gnolang/gno-js-client";
 import { TransactionEndpoint } from "@gnolang/tm2-js-client";
 import { chatsFor } from "./store.js";
+import { hasClaimable } from "./chain.js";
 import { sendMessage } from "./telegram.js";
 
 const RPC_URL = process.env.RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
@@ -126,7 +127,9 @@ function parseOwners(expr: string): string[] {
   return m[1].split(",");
 }
 
-export async function runOnce(): Promise<void> {
+// Runs one pass. With `only`, ticks just that owner (used by /payout) and
+// skips Harvest. Returns the lines that describe what happened.
+export async function runOnce(only?: string): Promise<string[]> {
   if (!MNEMONIC) throw new Error("KEEPER_MNEMONIC is not set");
   const provider = await GnoJSONRPCProvider.create(RPC_URL);
   const wallet = await GnoWallet.fromMnemonic(MNEMONIC);
@@ -152,14 +155,28 @@ export async function runOnce(): Promise<void> {
     byOwner.set(owner, [...(byOwner.get(owner) ?? []), ...l]);
   };
 
-  try {
-    // Harvest is global (no owner), so it only goes to the public feed.
-    lines.push(...describe(extractEvents(await call("Harvest", []))));
-  } catch (err) {
-    lines.push(`Harvest failed: ${String(err).slice(0, 160)}`);
+  // Harvest costs a fee even when nothing is claimable, so check first. If the
+  // check itself fails, harvest anyway.
+  let doHarvest = !only;
+  if (doHarvest) {
+    try {
+      doHarvest = await hasClaimable();
+    } catch {
+      doHarvest = true;
+    }
+  }
+  if (doHarvest) {
+    try {
+      // Harvest is global (no owner), so it only goes to the public feed.
+      lines.push(...describe(extractEvents(await call("Harvest", []))));
+    } catch (err) {
+      lines.push(`Harvest failed: ${String(err).slice(0, 160)}`);
+    }
   }
 
-  const owners = parseOwners(await provider.evaluateExpression(VAULT_PATH, "Owners()"));
+  const owners = only
+    ? [only]
+    : parseOwners(await provider.evaluateExpression(VAULT_PATH, "Owners()"));
   for (const owner of owners) {
     try {
       const ev = extractEvents(await call("Tick", [owner]));
@@ -167,16 +184,22 @@ export async function runOnce(): Promise<void> {
     } catch (err) {
       const msg = String(err);
       // Ticking twice inside the minimum interval is normal, not an error.
-      if (!msg.includes("ticked too recently")) {
+      if (msg.includes("ticked too recently")) {
+        if (only) lines.push("Payouts already ran a moment ago. Try again shortly.");
+      } else {
         add(owner, [`Tick for ${short(owner)} failed: ${msg.slice(0, 160)}`]);
       }
     }
   }
 
+  // /payout reports to the person who asked, so no extra DM or feed post.
+  if (only) return lines;
+
   await dm(byOwner);
   // One public-feed message per run, and only if something happened.
   if (lines.length > 0) await notify(["Hearth", ...lines].join("\n"));
   else console.log(`[${new Date().toISOString()}] nothing to report`);
+  return lines;
 }
 
 async function main() {
