@@ -30,6 +30,24 @@ alerts as a direct message. No public channel is needed.
    It should answer `"ok":true`.
 6. Message your bot `/start <your address>`. You should get "Connected".
 
+## Keeper schedule (free external pinger)
+
+Vercel Hobby cron only runs once a day, so use a free pinger as well:
+
+1. Create an account on cron-job.org (or a similar service that lets you set a
+   custom request header).
+2. New job: URL `https://<your-app>.vercel.app/api/tick`, method GET, every
+   5 to 15 minutes.
+3. Add the header `Authorization: Bearer <CRON_SECRET>` (same value as the
+   Vercel env var). Keep it private.
+4. Run the job once by hand. A `done` response means the keeper ran. A 403
+   means the header or secret is wrong.
+
+A slow or missed run only delays a payment and its alert. The contract skips
+missed periods and enforces every rule itself.
+
+To run on demand during a demo, trigger the job from the pinger's dashboard.
+
 ## Frontend note
 
 Connect button: `https://t.me/<BOT_USERNAME>?start=<connected wallet address>`.
@@ -41,9 +59,8 @@ the bot replies in Telegram when it works.
 - Anyone can link any address. Alerts only repeat public chain data, so this
   leaks nothing new, but linking is not proof of ownership.
 - A bot can only message people who pressed Start.
-- Vercel Hobby cron runs once a day. For faster cycles use `npm run loop` on any
-  always-on machine, or a free external pinger hitting `/api/tick` with the
-  `Authorization: Bearer <CRON_SECRET>` header.
+- Vercel Hobby cron runs once a day. The external pinger above gives faster
+  cycles; `npm run loop` on an always-on machine also works.
 - Events from actions the owner takes directly (break-glass, deposits) are only
   alerted when seen in a keeper run. Instant owner-action alerts need an indexer
   subscription (planned).
