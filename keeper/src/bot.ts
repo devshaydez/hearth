@@ -2,8 +2,6 @@
 // store, so it is the same on Vercel or any other host.
 
 import { ADDRESS_RE, addressesOf, cooldown, link, unlinkChat } from "./store.js";
-import { readPosition, tickOwner } from "./chain.js";
-import { describe } from "./keeper.js";
 import { nextText, ordersText, positionText, yieldText } from "./format.js";
 import { parseCommand, sendMessage, type Update } from "./telegram.js";
 
@@ -60,6 +58,10 @@ async function account(chatId: string, cmd: string, arg: string): Promise<void> 
         return void (await sendMessage(chatId, "Please wait a minute between payout runs."));
       }
       await sendMessage(chatId, "Running payouts for " + addr + "…");
+      // Loaded only when needed, so a problem in the chain library can never
+      // stop /start, /stop or /status from working.
+      const { tickOwner } = await import("./chain.js");
+      const { describe } = await import("./keeper.js");
       const res = await tickOwner(addr);
       const walk: unknown[] = [res];
       const lines: string[] = [];
@@ -73,6 +75,7 @@ async function account(chatId: string, cmd: string, arg: string): Promise<void> 
       walk.forEach((x) => seen(x, 0));
       return void (await sendMessage(chatId, lines.length ? lines.join("\n") : "Nothing was due yet."));
     }
+    const { readPosition } = await import("./chain.js");
     const p = await readPosition(addr);
     if (!p) return void (await sendMessage(chatId, "No Hearth account for " + addr + " yet."));
     const text = { "/position": positionText, "/yield": yieldText, "/orders": ordersText, "/next": nextText }[cmd]!(p);
