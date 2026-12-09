@@ -96,23 +96,31 @@ export async function readPosition(owner: string): Promise<Position | null> {
   return parsePosition(await qevalString(`Position("${owner}")`));
 }
 
-// Runs Tick for one owner. Anyone may call it; the contract enforces every rule
-// and rejects calls that come too soon.
-export async function tickOwner(owner: string): Promise<unknown> {
-  const mnemonic = process.env.KEEPER_MNEMONIC ?? "";
-  if (!mnemonic) throw new Error("keeper wallet is not configured");
-  const { GnoJSONRPCProvider, GnoWallet } = await import("@gnolang/gno-js-client");
-  const { TransactionEndpoint } = await import("@gnolang/tm2-js-client");
-  const provider = await GnoJSONRPCProvider.create(RPC_URL);
-  const wallet = await GnoWallet.fromMnemonic(mnemonic);
-  wallet.connect(provider);
-  return wallet.callMethod(
-    VAULT_PATH,
-    "Tick",
-    [owner],
-    TransactionEndpoint.BROADCAST_TX_COMMIT,
-    undefined,
-    undefined,
-    { gas_wanted: 200_000_000n, gas_fee: "1000000ugnot" },
-  );
+const VAULT_ADDR = process.env.VAULT_ADDR ?? "g1ka8p0yf39ec7zpndalekvfgx4w5yxhc00hyuad";
+
+// True if GnoSwap shows anything claimable for the vault, in any token.
+export async function hasClaimable(): Promise<boolean> {
+  const res = await fetch(RPC_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "abci_query",
+      params: {
+        path: "vm/qeval",
+        data: Buffer.from(`gno.land/r/gnoswap/gov/staker.GetClaimableRewardByAddress("${VAULT_ADDR}")`).toString("base64"),
+        height: "0",
+        prove: false,
+      },
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`rpc http ${res.status}`);
+  const body = (await res.json()) as { result?: { response?: { ResponseBase?: { Error?: unknown; Data?: string | null } } } };
+  const base = body.result?.response?.ResponseBase;
+  if (base?.Error || !base?.Data) throw new Error("claimable query failed");
+  const text = Buffer.from(base.Data, "base64").toString("utf8");
+  const map = text.slice(text.indexOf("map{"));
+  return [...map.matchAll(/\((\d+) int64\)/g)].some((m) => Number(m[1]) > 0);
 }
