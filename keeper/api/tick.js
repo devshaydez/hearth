@@ -34195,8 +34195,8 @@ var RPC_URL2 = process.env.RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
 var VAULT_PATH2 = process.env.VAULT_PATH ?? "gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault";
 var MNEMONIC = process.env.KEEPER_MNEMONIC ?? "";
 var TG_CHAT = process.env.TELEGRAM_CHAT_ID ?? "";
-var GAS_WANTED = 200000000n;
-var GAS_FEE = "1000000ugnot";
+var GAS_WANTED = BigInt(process.env.GAS_WANTED ?? "100000000");
+var GAS_FEE = process.env.GAS_FEE ?? "250000ugnot";
 function gns(units) {
   const n = Number(units ?? "0") / 1e6;
   return `${n.toLocaleString("en-US", { maximumFractionDigits: 6 })} GNS`;

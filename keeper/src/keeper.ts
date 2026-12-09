@@ -16,8 +16,11 @@ const VAULT_PATH =
 const MNEMONIC = process.env.KEEPER_MNEMONIC ?? "";
 // Optional public feed. Per-user DMs do not need it.
 const TG_CHAT = process.env.TELEGRAM_CHAT_ID ?? "";
-const GAS_WANTED = 200_000_000n;
-const GAS_FEE = "1000000ugnot";
+// Tick uses about 21M gas and Harvest about 46M on Onyx. The fee must cover the
+// chain's minimum gas price: 100000ugnot for a 40M limit was accepted, so
+// 250000ugnot for 100M keeps the same price per gas.
+const GAS_WANTED = BigInt(process.env.GAS_WANTED ?? "100000000");
+const GAS_FEE = process.env.GAS_FEE ?? "250000ugnot";
 
 type Attr = { key: string; value: string };
 type ChainEvent = { type?: string; attrs?: Attr[] };
