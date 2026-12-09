@@ -1,8 +1,8 @@
 // Reads one owner's position from the vault, and runs Tick for one owner.
 // Reads need no key. Tick uses the keeper wallet only to pay gas.
 
-import { GnoJSONRPCProvider, GnoWallet } from "@gnolang/gno-js-client";
-import { TransactionEndpoint } from "@gnolang/tm2-js-client";
+// Reads use one plain JSON-RPC request, with no chain library, so they work
+// anywhere fetch works. Only Tick (which signs) loads the libraries, on demand.
 
 const RPC_URL = process.env.RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
 const VAULT_PATH =
@@ -64,12 +64,36 @@ export function parsePosition(raw: string): Position | null {
   return p;
 }
 
-export async function readPosition(owner: string): Promise<Position | null> {
-  const provider = await GnoJSONRPCProvider.create(RPC_URL);
-  const res = await provider.evaluateExpression(VAULT_PATH, `Position("${owner}")`);
-  const m = res.match(/"([^"]*)"/);
+// Calls an exported vault function through the node's abci_query (vm/qeval)
+// and returns the first string in the reply, e.g. ("...." string) -> ....
+export async function qevalString(expr: string): Promise<string> {
+  const res = await fetch(RPC_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "abci_query",
+      params: { path: "vm/qeval", data: Buffer.from(`${VAULT_PATH}.${expr}`).toString("base64"), height: "0", prove: false },
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`rpc http ${res.status}`);
+  const body = (await res.json()) as {
+    error?: { message?: string };
+    result?: { response?: { ResponseBase?: { Error?: unknown; Data?: string | null; Log?: string } } };
+  };
+  if (body.error) throw new Error(`rpc error ${body.error.message ?? ""}`);
+  const base = body.result?.response?.ResponseBase;
+  if (base?.Error) throw new Error(`vm error ${String(base.Log ?? "").slice(0, 160)}`);
+  const text = Buffer.from(base?.Data ?? "", "base64").toString("utf8");
+  const m = text.match(/"((?:[^"\\]|\\.)*)"/);
   if (!m) throw new Error("unexpected reply from the chain");
-  return parsePosition(m[1]);
+  return m[1];
+}
+
+export async function readPosition(owner: string): Promise<Position | null> {
+  return parsePosition(await qevalString(`Position("${owner}")`));
 }
 
 // Runs Tick for one owner. Anyone may call it; the contract enforces every rule
@@ -77,6 +101,8 @@ export async function readPosition(owner: string): Promise<Position | null> {
 export async function tickOwner(owner: string): Promise<unknown> {
   const mnemonic = process.env.KEEPER_MNEMONIC ?? "";
   if (!mnemonic) throw new Error("keeper wallet is not configured");
+  const { GnoJSONRPCProvider, GnoWallet } = await import("@gnolang/gno-js-client");
+  const { TransactionEndpoint } = await import("@gnolang/tm2-js-client");
   const provider = await GnoJSONRPCProvider.create(RPC_URL);
   const wallet = await GnoWallet.fromMnemonic(mnemonic);
   wallet.connect(provider);
