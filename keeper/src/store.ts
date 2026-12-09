@@ -40,3 +40,9 @@ export async function chatsFor(addr: string): Promise<string[]> {
 export async function addressesOf(chatId: string): Promise<string[]> {
   return ((await redis(["SMEMBERS", `hearth:chat:${chatId}`])) as string[]) ?? [];
 }
+
+// True if this key was free, and reserves it for `secs` seconds. Used so one
+// chat cannot trigger the keeper wallet in a loop.
+export async function cooldown(key: string, secs: number): Promise<boolean> {
+  return (await redis(["SET", `hearth:cd:${key}`, "1", "NX", "EX", secs])) === "OK";
+}

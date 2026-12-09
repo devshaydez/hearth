@@ -12,6 +12,27 @@ alerts as a direct message. No public channel is needed.
    event carrying an `owner` is sent only to the chats linked to that owner.
 4. `/status` lists what a chat follows. `/stop` removes it.
 
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/start <address>` | Link this chat to an address |
+| `/status`, `/stop` | See or remove links |
+| `/position` | Staked, reserve, withdrawing, active orders |
+| `/yield` | Spendable yield and paid out so far (as of the last run) |
+| `/orders` | Standing orders and next due time |
+| `/next` | The next payout |
+| `/payout` | Run Tick for your vault now (followed addresses only, once a minute) |
+
+Add an address after a read command to look at another account; all of it is
+public chain data. The bot never signs. Deposits, withdrawals and changes to
+orders are signed in the Hearth app with the user's own wallet, because a bot
+that held keys would be custodial. `/payout` is safe because Tick is
+permissionless and the contract enforces every rule.
+
+The read commands call the vault's `Position(owner)` function, so they work
+only after the contracts are deployed.
+
 ## Setup (all doable from a phone)
 
 1. **Bot.** In Telegram, talk to @BotFather: `/newbot`, pick a name and a

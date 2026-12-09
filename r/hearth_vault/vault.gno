@@ -612,6 +612,31 @@ func Owners() string {
 	return out
 }
 
+// Position is a compact, read-only summary of one owner for bots and UIs.
+// Records are separated by ";" and fields by "|". The first record is the
+// account line, then one "O" record per order. Yield shown is what was settled
+// at the last Harvest/Tick; "none" means the address has no account.
+func Position(owner string) string {
+	a, ok := accts[address(owner)]
+	if !ok {
+		return "none"
+	}
+	frozen := "0"
+	if a.Frozen {
+		frozen = "1"
+	}
+	out := "A|" + i64(a.Acc.Staked) + "|" + i64(a.Acc.Reserve) + "|" + i64(a.Exiting) + "|" + i64(a.ExitReadyAt) + "|" + frozen
+	for _, tok := range tokens {
+		out += ";Y|" + tok + "|" + i64(a.Acc.Credited[tok]) + "|" + i64(a.YieldSpent[tok])
+	}
+	for _, o := range a.Orders {
+		out += ";O|" + strconv.Itoa(o.ID) + "|" + o.Payee.String() + "|" + o.Token + "|" +
+			strconv.Itoa(o.Kind) + "|" + i64(o.Amount) + "|" + i64(o.PeriodSecs) + "|" +
+			i64(o.NextDue) + "|" + strconv.Itoa(o.State) + "|" + i64(o.Arrears) + "|" + i64(o.Paid)
+	}
+	return out
+}
+
 // Stats is a small read-only summary for the status page.
 func Stats() (totalStaked int64, accounts int, harvests int64) {
 	return pool.TotalStaked, len(owners), harvest
