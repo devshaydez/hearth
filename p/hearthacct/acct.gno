@@ -4,10 +4,7 @@
 // unless the order explicitly allows capital. No chain calls live here.
 package hearthacct
 
-import (
-	"errors"
-	"math/bits"
-)
+import "errors"
 
 // Scale is the fixed-point scale of the per-share accumulator.
 const Scale uint64 = 1_000_000_000
@@ -18,16 +15,34 @@ var (
 	ErrOverflow = errors.New("overflow")
 )
 
-// mulDiv returns floor(a*b/c) using a 128-bit intermediate.
+// mulDiv returns floor(a*b/c) using a 128-bit intermediate. It uses no
+// standard-library maths so it behaves identically in Gno and in Go.
 func mulDiv(a, b, c uint64) (uint64, error) {
 	if c == 0 {
 		return 0, ErrOverflow
 	}
-	hi, lo := bits.Mul64(a, b)
+	const m32 = 0xffffffff
+	a0, a1 := a&m32, a>>32
+	b0, b1 := b&m32, b>>32
+	p00, p01, p10, p11 := a0*b0, a0*b1, a1*b0, a1*b1
+	mid := (p00 >> 32) + (p01 & m32) + (p10 & m32)
+	lo := (p00 & m32) | (mid << 32)
+	hi := p11 + (p01 >> 32) + (p10 >> 32) + (mid >> 32)
 	if hi >= c {
 		return 0, ErrOverflow
 	}
-	q, _ := bits.Div64(hi, lo, c)
+	// long division of the 128-bit value (hi, lo) by c, with hi < c
+	var q uint64
+	r := hi
+	for i := 63; i >= 0; i-- {
+		carry := r >> 63
+		r = (r << 1) | ((lo >> uint(i)) & 1)
+		q <<= 1
+		if carry == 1 || r >= c {
+			r -= c
+			q |= 1
+		}
+	}
 	return q, nil
 }
 
@@ -49,8 +64,8 @@ func NewPool() *Pool {
 
 // Owner holds one depositor's ledgers.
 type Owner struct {
-	Staked   int64            // principal that earns
-	Reserve  int64            // liquid principal, does not earn
+	Staked   int64             // principal that earns
+	Reserve  int64             // liquid principal, does not earn
 	Debt     map[string]uint64 // accumulator checkpoint per token
 	Credited map[string]int64  // claimable yield per token
 }
