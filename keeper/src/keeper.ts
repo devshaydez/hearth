@@ -5,13 +5,15 @@
 
 import { GnoJSONRPCProvider, GnoWallet } from "@gnolang/gno-js-client";
 import { TransactionEndpoint } from "@gnolang/tm2-js-client";
+import { chatsFor } from "./store.js";
+import { sendMessage } from "./telegram.js";
 
 const RPC_URL = process.env.RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
 const VAULT_PATH =
   process.env.VAULT_PATH ??
   "gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault";
 const MNEMONIC = process.env.KEEPER_MNEMONIC ?? "";
-const TG_TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
+// Optional public feed. Per-user DMs do not need it.
 const TG_CHAT = process.env.TELEGRAM_CHAT_ID ?? "";
 const GAS_WANTED = 200_000_000n;
 const GAS_FEE = "1000000ugnot";
@@ -64,6 +66,12 @@ export function describe(events: ChainEvent[]): string[] {
       case "GuardAlert":
         lines.push(`Safety alert for ${short(attr(e, "owner"))}: ${attr(e, "reason")}.`);
         break;
+      case "BreakGlass":
+        lines.push(`BREAK-GLASS used on ${short(attr(e, "owner"))}. Funds go to ${short(attr(e, "destination"))}.`);
+        break;
+      case "PanicCommitted":
+        lines.push(`Break-glass commitment recorded for ${short(attr(e, "owner"))}. If this was not you, act now.`);
+        break;
       case "DepositsPaused":
         lines.push(`Deposits paused for ${short(attr(e, "owner"))}: ${attr(e, "rule")}.`);
         break;
@@ -86,18 +94,29 @@ function extractEvents(result: unknown): ChainEvent[] {
   return found;
 }
 
+// Public feed (optional) and console. Per-user DMs go through dm().
 async function notify(text: string): Promise<void> {
   console.log(text);
-  if (!TG_TOKEN || !TG_CHAT) return;
-  try {
-    await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: TG_CHAT, text }),
-    });
-  } catch (err) {
-    console.error("telegram failed:", err);
+  if (TG_CHAT) await sendMessage(TG_CHAT, text);
+}
+
+// Sends each owner's lines only to the chats linked to that owner.
+async function dm(byOwner: Map<string, string[]>): Promise<void> {
+  for (const [owner, lines] of byOwner) {
+    if (owner === "") continue;
+    let chats: string[] = [];
+    try {
+      chats = await chatsFor(owner);
+    } catch (err) {
+      console.error("store unavailable, skipping DMs:", String(err).slice(0, 120));
+      return;
+    }
+    for (const chat of chats) await sendMessage(chat, ["Hearth", ...lines].join("\n"));
   }
+}
+
+function ownerOf(events: ChainEvent[], fallback: string): string {
+  return events.map((e) => attr(e, "owner")).find((o) => o) ?? fallback;
 }
 
 function parseOwners(expr: string): string[] {
@@ -126,8 +145,15 @@ export async function runOnce(): Promise<void> {
     );
 
   const lines: string[] = [];
+  const byOwner = new Map<string, string[]>();
+  const add = (owner: string, l: string[]) => {
+    if (l.length === 0) return;
+    lines.push(...l);
+    byOwner.set(owner, [...(byOwner.get(owner) ?? []), ...l]);
+  };
 
   try {
+    // Harvest is global (no owner), so it only goes to the public feed.
     lines.push(...describe(extractEvents(await call("Harvest", []))));
   } catch (err) {
     lines.push(`Harvest failed: ${String(err).slice(0, 160)}`);
@@ -136,17 +162,19 @@ export async function runOnce(): Promise<void> {
   const owners = parseOwners(await provider.evaluateExpression(VAULT_PATH, "Owners()"));
   for (const owner of owners) {
     try {
-      lines.push(...describe(extractEvents(await call("Tick", [owner]))));
+      const ev = extractEvents(await call("Tick", [owner]));
+      add(ownerOf(ev, owner), describe(ev));
     } catch (err) {
       const msg = String(err);
       // Ticking twice inside the minimum interval is normal, not an error.
       if (!msg.includes("ticked too recently")) {
-        lines.push(`Tick for ${short(owner)} failed: ${msg.slice(0, 160)}`);
+        add(owner, [`Tick for ${short(owner)} failed: ${msg.slice(0, 160)}`]);
       }
     }
   }
 
-  // One message per run, and only if something happened.
+  await dm(byOwner);
+  // One public-feed message per run, and only if something happened.
   if (lines.length > 0) await notify(["Hearth", ...lines].join("\n"));
   else console.log(`[${new Date().toISOString()}] nothing to report`);
 }

@@ -1,0 +1,42 @@
+// Address <-> Telegram chat links, kept in Upstash Redis over plain HTTPS.
+// Two sets, so both directions are one lookup:
+//   hearth:addr:<g1...>  -> chat ids that receive that address's alerts
+//   hearth:chat:<id>     -> addresses that chat follows
+
+const URL_ = process.env.UPSTASH_REDIS_REST_URL ?? "";
+const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
+
+export const ADDRESS_RE = /^g1[0-9a-z]{38}$/;
+
+async function redis(cmd: (string | number)[]): Promise<unknown> {
+  if (!URL_ || !TOKEN) throw new Error("UPSTASH_REDIS_REST_URL/TOKEN not set");
+  const res = await fetch(URL_, {
+    method: "POST",
+    headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+    body: JSON.stringify(cmd),
+  });
+  if (!res.ok) throw new Error(`redis ${res.status}`);
+  const body = (await res.json()) as { result?: unknown; error?: string };
+  if (body.error) throw new Error(body.error);
+  return body.result;
+}
+
+export async function link(chatId: string, addr: string): Promise<void> {
+  await redis(["SADD", `hearth:addr:${addr}`, chatId]);
+  await redis(["SADD", `hearth:chat:${chatId}`, addr]);
+}
+
+export async function unlinkChat(chatId: string): Promise<number> {
+  const addrs = await addressesOf(chatId);
+  for (const a of addrs) await redis(["SREM", `hearth:addr:${a}`, chatId]);
+  await redis(["DEL", `hearth:chat:${chatId}`]);
+  return addrs.length;
+}
+
+export async function chatsFor(addr: string): Promise<string[]> {
+  return ((await redis(["SMEMBERS", `hearth:addr:${addr}`])) as string[]) ?? [];
+}
+
+export async function addressesOf(chatId: string): Promise<string[]> {
+  return ((await redis(["SMEMBERS", `hearth:chat:${chatId}`])) as string[]) ?? [];
+}
