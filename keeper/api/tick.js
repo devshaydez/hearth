@@ -34195,8 +34195,12 @@ var RPC_URL2 = process.env.RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
 var VAULT_PATH2 = process.env.VAULT_PATH ?? "gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault";
 var MNEMONIC = process.env.KEEPER_MNEMONIC ?? "";
 var TG_CHAT = process.env.TELEGRAM_CHAT_ID ?? "";
-var GAS_WANTED = BigInt(process.env.GAS_WANTED ?? "100000000");
-var GAS_FEE = process.env.GAS_FEE ?? "250000ugnot";
+var GAS_HARVEST = 60000000n;
+var GAS_TICK = 40000000n;
+var feeFor = (gas) => ({
+  gas_wanted: gas,
+  gas_fee: `${Math.ceil(Number(gas) / 1e3 * 1.5)}ugnot`
+});
 function gns(units) {
   const n = Number(units ?? "0") / 1e6;
   return `${n.toLocaleString("en-US", { maximumFractionDigits: 6 })} GNS`;
@@ -34290,7 +34294,6 @@ async function runOnce(only) {
   const provider = await GnoJSONRPCProvider.create(RPC_URL2);
   const wallet = await GnoWallet.fromMnemonic(MNEMONIC);
   wallet.connect(provider);
-  const fee = { gas_wanted: GAS_WANTED, gas_fee: GAS_FEE };
   const call = (method, args) => wallet.callMethod(
     VAULT_PATH2,
     method,
@@ -34298,7 +34301,7 @@ async function runOnce(only) {
     TransactionEndpoint.BROADCAST_TX_COMMIT,
     void 0,
     void 0,
-    fee
+    feeFor(method === "Harvest" ? GAS_HARVEST : GAS_TICK)
   );
   const lines = [];
   const byOwner = /* @__PURE__ */ new Map();

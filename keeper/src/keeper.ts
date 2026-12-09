@@ -16,11 +16,15 @@ const VAULT_PATH =
 const MNEMONIC = process.env.KEEPER_MNEMONIC ?? "";
 // Optional public feed. Per-user DMs do not need it.
 const TG_CHAT = process.env.TELEGRAM_CHAT_ID ?? "";
-// Tick uses about 21M gas and Harvest about 46M on Onyx. The fee must cover the
-// chain's minimum gas price: 100000ugnot for a 40M limit was accepted, so
-// 250000ugnot for 100M keeps the same price per gas.
-const GAS_WANTED = BigInt(process.env.GAS_WANTED ?? "100000000");
-const GAS_FEE = process.env.GAS_FEE ?? "250000ugnot";
+// Onyx charges at least 1 ugnot per 1000 gas ("block gas price"), and the price
+// can move, so the fee is the floor plus a 50% margin. Tick used about 21M gas
+// and Harvest about 46M in testing; the limits below leave room above that.
+const GAS_HARVEST = 60_000_000n;
+const GAS_TICK = 40_000_000n;
+const feeFor = (gas: bigint) => ({
+  gas_wanted: gas,
+  gas_fee: `${Math.ceil((Number(gas) / 1000) * 1.5)}ugnot`,
+});
 
 type Attr = { key: string; value: string };
 type ChainEvent = { type?: string; attrs?: Attr[] };
@@ -137,7 +141,6 @@ export async function runOnce(only?: string): Promise<string[]> {
   const provider = await GnoJSONRPCProvider.create(RPC_URL);
   const wallet = await GnoWallet.fromMnemonic(MNEMONIC);
   wallet.connect(provider);
-  const fee = { gas_wanted: GAS_WANTED, gas_fee: GAS_FEE };
 
   const call = (method: string, args: string[] | null) =>
     wallet.callMethod(
@@ -147,7 +150,7 @@ export async function runOnce(only?: string): Promise<string[]> {
       TransactionEndpoint.BROADCAST_TX_COMMIT,
       undefined,
       undefined,
-      fee,
+      feeFor(method === "Harvest" ? GAS_HARVEST : GAS_TICK),
     );
 
   const lines: string[] = [];
