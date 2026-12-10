@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hearth phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F6F4}
+.pg{--ink:#1B1714;--mute:#5C544D;--em:#F28A4B;--et:#A8410B;font-family:'Hanken Grotesk',system-ui,sans-serif;color:var(--ink);background:#F7F6F4;width:100%;max-width:390px;margin:0 auto;position:relative}
+.px{font-family:'Pixelify Sans','Courier New',monospace;font-weight:600}
+.cap{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+a{color:var(--ink)}
+.bn{background:var(--ink);color:#fff;padding:11px 16px;font-size:13px;display:flex;gap:8px;justify-content:center;align-items:center}
+.nav{display:flex;flex-direction:column;gap:14px;padding:16px 20px 0}
+.top{display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}
+.top a.o{border:1px solid var(--ink);border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.7)}
+.pill{display:flex;gap:4px;padding:5px;background:var(--ink);border-radius:18px;align-self:center}
+.pill a{padding:13px 16px;border-radius:13px;color:#fff;text-decoration:none;font-size:13px;font-weight:600}
+.pill a.on{background:var(--em);color:var(--ink)}
+.stage{position:relative;padding:36px 20px 0;display:flex;flex-direction:column;align-items:center}
+.wmw{position:relative;z-index:3;white-space:nowrap}
+.sm{font-size:18px;font-weight:600;margin-left:4px}
+.wm{font-size:80px;line-height:.92}
+.aw{position:relative;width:260px;height:300px;margin-top:-44px;z-index:1}
+.halo{position:absolute;left:-20px;top:40px;width:300px;height:260px;background:radial-gradient(closest-side,rgba(242,138,75,.3),rgba(242,138,75,0));filter:blur(24px)}
+.arch{position:absolute;left:30px;top:0;width:200px;height:280px;border-radius:100px 100px 18px 18px;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(220,228,236,.6));box-shadow:inset 0 0 36px #fff,0 30px 60px rgba(242,138,75,.3);filter:blur(1.5px)}
+.core{position:absolute;left:78px;top:70px;width:104px;height:200px;border-radius:52px 52px 8px 8px;background:radial-gradient(ellipse at 50% 88%,#FFC397 0%,#F28A4B 38%,rgba(242,138,75,.35) 72%,rgba(255,255,255,0) 100%);filter:blur(8px)}
+.sq{position:absolute;background:var(--em)}
+.sent{font-size:22px;line-height:1.3;text-align:center;text-wrap:balance;margin:6px 0 24px;width:240px;position:relative;z-index:3}
+.cards{width:100%;display:flex;flex-direction:column;gap:12px;position:relative;z-index:4}
+.card{box-sizing:border-box;border-radius:24px;background:rgba(255,255,255,.6);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 16px 40px rgba(27,23,20,.08),inset 0 0 0 1px rgba(255,255,255,.75);display:flex;align-items:center;gap:16px;padding:16px 18px}
+.card.on{background:rgba(255,224,200,.55)}
+.lab{background:#fff;border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;display:inline-block}
+.on .lab{background:var(--em)}
+.cta{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;line-height:1.5;padding:10px 0 0;text-decoration:none}
+.sec{padding:72px 20px 0}
+.h2{font-size:36px;line-height:1.05;margin:14px 0 24px;text-wrap:balance}
+.g{background:rgba(255,255,255,.72);border-radius:24px;box-shadow:0 16px 40px rgba(27,23,20,.06),inset 0 0 0 1px #fff;padding:22px;box-sizing:border-box;margin-bottom:14px}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:6px 12px;border-radius:999px;background:#fff;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;box-shadow:inset 0 0 0 1px #DDD6CE}
+.t{font-size:19px;font-weight:700;margin:12px 0 6px}
+.p{font-size:16px;line-height:1.55;color:var(--mute);margin:0}
+.lk{display:inline-block;margin-top:6px;padding:12px 0;font-weight:700;font-size:15px;color:var(--et)}
+.bt{display:flex;justify-content:center;padding:14px 20px;border:1px solid var(--ink);border-radius:14px;font-weight:600;font-size:14px;text-decoration:none;background:#fff;margin-top:8px}
+ul{margin:0;padding:0;list-style:none}
+li.q{display:flex;gap:12px;font-size:16px;line-height:1.5;padding:8px 0}
+li.q i{flex:none;width:8px;height:8px;background:var(--em);margin-top:8px}
+</style>
+</helmet>
+<div class="pg">
+<div class="bn"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="6" y="2" width="2" height="6" fill="#F28A4B"/><rect x="6" y="10" width="2" height="2" fill="#F28A4B"/></svg>Testnet only. Play money, no real value.</div>
+<div class="nav">
+<div class="top"><div class="logo"><svg width="28" height="28" viewBox="0 0 28 28" role="img" aria-label="Hearth logo"><rect x="3" y="19" width="22" height="6" rx="3" fill="#1B1714"/><rect x="9" y="12" width="4" height="4" fill="#F28A4B"/><rect x="15" y="7" width="3" height="3" fill="#F28A4B" opacity=".7"/><rect x="19" y="2" width="2" height="2" fill="#F28A4B" opacity=".45"/></svg>Hearth</div><a class="o" href="#">Read the contract</a></div>
+<div class="pill"><a class="on" href="#">+ Connect wallet</a><a href="#">Live activity</a></div>
+</div>
+
+<div class="stage">
+<div class="wmw"><div class="sm">Your savings stay put.</div><div class="wm px">HEARTH</div></div>
+<div class="aw"><div class="halo"></div><div class="arch"></div><div class="core"></div><div class="sq" style="left:124px;top:44px;width:7px;height:7px;opacity:.8"></div><div class="sq" style="left:140px;top:18px;width:5px;height:5px;opacity:.55"></div></div>
+<div class="sent">Their earnings pay your bills.</div>
+<div class="cards">
+<div class="card"><svg width="36" height="36" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="1" width="2" height="5"/><rect x="3" y="5" width="2" height="2"/><rect x="7" y="5" width="2" height="2"/><rect x="4" y="9" width="4" height="2"/></svg><div><span class="lab">Deposit once</span><a class="cta" href="#">See how deposits work</a></div></div>
+<div class="card on"><svg width="36" height="36" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="10" height="2"/><rect x="1" y="5" width="7" height="2"/><rect x="1" y="8" width="10" height="2"/></svg><div><span class="lab">Set standing orders</span><a class="cta" href="#">See how orders work</a></div></div>
+<div class="card"><svg width="36" height="36" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="5" width="8" height="2"/><rect x="7" y="3" width="2" height="2"/><rect x="7" y="7" width="2" height="2"/><rect x="9" y="4" width="2" height="4"/></svg><div><span class="lab">Get paid automatically</span><a class="cta" href="#">See a live payment</a></div></div>
+</div></div>
+
+<div class="sec"><div class="cap" style="color:var(--et)">The problem</div><h2 class="h2 px">Spending savings eats them</h2>
+<p style="font-size:20px;line-height:1.4;margin:0 0 12px">Paying recurring costs from your savings eats the savings.</p><p style="font-size:20px;line-height:1.4;margin:0;color:var(--mute)">Hearth pays them from what the savings earn.</p></div>
+
+<div class="sec"><div class="cap" style="color:var(--et)">How it works</div><h2 class="h2 px">Set it up once</h2>
+<div class="g"><span class="chip">Example</span><div class="t">1. Deposit once</div><p class="p">Alice deposits 10,000 GNS and keeps 1,000 GNS as a reserve. The vault stakes the rest in GnoSwap.</p></div>
+<div class="g"><span class="chip">Example</span><div class="t">2. Set standing orders</div><p class="p">Alice adds an order: pay Bob 5 GNS every day, from yield only.</p></div>
+<div class="g"><span class="chip">Example</span><div class="t">3. Get paid automatically</div><p class="p">Bob is paid from the earnings, with nothing to claim. Alice’s 10,000 GNS stays put.</p></div></div>
+
+<div class="sec"><div class="cap" style="color:var(--et)">Live proof</div><h2 class="h2 px">Read from the chain</h2>
+<div class="g"><div class="cap" style="color:var(--mute)">Total GNS staked</div><div class="t" style="margin-top:6px">Live data unavailable</div><div class="cap" style="color:var(--mute);margin-top:18px">Payments made</div><div class="t" style="margin-top:6px">Live data unavailable</div><div class="cap" style="color:var(--mute);margin-top:18px">Last Tick</div><div class="t" style="margin-top:6px">Live data unavailable</div><div class="cap" style="color:var(--mute);margin-top:18px">On-chain check</div><div class="t" style="margin-top:8px"><span class="chip">&#9888; Check unavailable</span></div><a class="bt" href="#">Open live activity →</a></div></div>
+
+<div class="sec"><div class="cap" style="color:var(--et)">Why you can trust it</div><h2 class="h2 px">Checkable, not promised</h2>
+<div class="g"><div class="t" style="margin-top:0">Rules in the contract</div><p class="p">The rules live in the contract, not in a server.</p><a class="lk" href="#">Read the contract →</a></div>
+<div class="g"><div class="t" style="margin-top:0">No special power</div><p class="p">The keeper has no special power.</p><a class="lk" href="#">See the keeper source →</a></div>
+<div class="g"><div class="t" style="margin-top:0">Every payment verifiable</div><p class="p">Anyone can verify every payment.</p><a class="lk" href="#">View a transaction →</a></div>
+<div class="g"><div class="t" style="margin-top:0">Deposit stays put</div><p class="p">The deposit is never used unless you allow a capped amount.</p><a class="lk" href="#">See the mandate →</a></div></div>
+
+<div class="sec"><div class="cap" style="color:var(--et)">What you could use it for</div><h2 class="h2 px">Examples, not promises</h2>
+<div class="g"><span class="chip">Example</span><div class="t">Rent</div><p class="p">Pay a landlord 50 GNS monthly from earnings.</p></div>
+<div class="g"><span class="chip">Example</span><div class="t">Subscriptions</div><p class="p">Cover a recurring bill each month.</p></div>
+<div class="g"><span class="chip">Example</span><div class="t">Contributors</div><p class="p">Pay a contributor every week.</p></div>
+<div class="g"><span class="chip">Example</span><div class="t">Community fund</div><p class="p">Send 20% of new earnings to a community project every week.</p></div></div>
+
+<div class="sec"><div class="g" style="padding:26px 22px;background:rgba(255,236,220,.6)">
+<div style="display:flex;align-items:center;gap:10px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="none" stroke="#1B1714" stroke-width="2"/><rect x="10" y="9" width="2" height="7" fill="#1B1714"/><rect x="10" y="5" width="2" height="2" fill="#1B1714"/></svg><h2 class="px" style="font-size:30px;margin:0">Honest limits</h2></div>
+<ul style="margin-top:14px">
+<li class="q"><i></i>This is a testnet. The money has no value.</li>
+<li class="q"><i></i>Your deposit is protected in GNS, not in dollars. If GNS falls in price, your deposit falls with it.</li>
+<li class="q"><i></i>Earnings depend on GnoSwap trading volume and can be small or zero.</li>
+<li class="q"><i></i>Safety rules are checked about every 15 minutes. They cannot beat a halt or an exploit.</li>
+<li class="q"><i></i>If the keeper is down, payments are delayed, not lost, and anyone can run the vault.</li>
+<li class="q"><i></i>Withdrawing takes the GnoSwap lockup period (7 days at present).</li>
+</ul></div></div>
+
+<div class="sec"><div class="cap" style="color:var(--et)">FAQ</div><h2 class="h2 px">Questions</h2>
+<div class="g"><div class="t" style="margin-top:0">What is staking GNS?</div><p class="p">Staking puts your GNS in GnoSwap’s staker, where it earns a share of protocol fees. Hearth does this when you deposit.</p></div>
+<div class="g"><div class="t" style="margin-top:0">Where does the yield come from?</div><p class="p">From fees paid on GnoSwap swaps. More trading means more yield, and no trading means none.</p></div>
+<div class="g"><div class="t" style="margin-top:0">What if earnings are low?</div><p class="p">Orders are paid late or in part, and the vault remembers what is still owed. It catches up when yield arrives.</p></div>
+<div class="g"><div class="t" style="margin-top:0">Can the keeper take my money?</div><p class="p">No. The keeper only starts a run, and anyone can start one. The rules live in the contract.</p></div>
+<div class="g"><div class="t" style="margin-top:0">How do I get my deposit back?</div><p class="p">Withdraw at any time. GnoSwap’s lockup applies (7 days at present), then you claim your GNS.</p></div>
+<div class="g"><div class="t" style="margin-top:0">Is this real money?</div><p class="p">No. This is a testnet, and the money has no real value.</p></div></div>
+
+<div class="sec" style="padding-bottom:40px"><div class="g"><div class="logo"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="19" width="22" height="6" rx="3" fill="#1B1714"/><rect x="9" y="12" width="4" height="4" fill="#F28A4B"/><rect x="15" y="7" width="3" height="3" fill="#F28A4B" opacity=".7"/><rect x="19" y="2" width="2" height="2" fill="#F28A4B" opacity=".45"/></svg>Hearth</div>
+<p class="p" style="margin-top:12px">Built for the Gnome Tavern hackathon.</p>
+<div class="cap" style="color:var(--mute);margin-top:20px">Contracts</div><p class="p" style="margin-top:8px">Vault: [CONTRACT ADDRESS]</p><a class="lk" href="#">View on explorer →</a><br><a class="lk" href="#">GitHub source →</a>
+<div class="cap" style="color:var(--mute);margin-top:14px">Notice</div><p class="p" style="margin-top:8px">Testnet only. Play money, no real value.</p></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":6100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
