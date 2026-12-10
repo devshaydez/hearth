@@ -7,7 +7,7 @@ Hearth is a vault that pays your bills from the earnings on your savings and nev
 - Config: `config.js` (Telegram bot name). See `.env.example` for the real env vars.
 
 ## What is inside
-- Landing page with live proof, how it works, trust, examples, demo video, honest limits, FAQ.
+- Landing page with live proof, how it works, trust, examples, demo video, FAQ.
 - App: Position (charts), Orders (add, edit, pause, cancel), Mandate and Guard, Payees (accept, rename, remove), Activity and status (feed, keeper, on-chain check, alerts), Settings (Telegram).
 - States: empty, loading, pending, error, "Live data unavailable", wrong network, no GNOT, GnoSwap halt, stale keeper, Guard fired, behind and at risk, declined and renamed payees.
 - Motion: staged page entrance, scroll reveals, count-up figures, modal in and out, toasts, row slide-ins, Tick progress. Everything is off under reduced motion.

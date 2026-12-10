@@ -1,5 +1,5 @@
 # Three-minute demo script (1080p, laptop)
-1. Landing (20 s): headline, three cards, live proof, honest limits.
+1. Landing (20 s): headline, three cards, live proof.
 2. Press "Play the 25-second walkthrough", or do it by hand:
 3. Connect wallet, then Deposit 10,000 GNS with 1,000 as reserve.
 4. Payees: add @bob, "Preview as payee", Accept.
