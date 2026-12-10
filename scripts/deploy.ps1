@@ -29,13 +29,13 @@ $v1 = @(
     @{ Name = "hearth_vault"; Path = "gno.land/r/$Addr/hearth_vault"; Dir = "r/hearth_vault" },
     @{ Name = "hearth_status";Path = "gno.land/r/$Addr/hearth_status";Dir = "r/hearth_status" }
 )
-$v2 = @(
+$stepsV2 = @(
     @{ Name = "hearth_payees2"; Path = "gno.land/r/$Addr/hearth_payees2"; Dir = "r/hearth_payees2" },
     @{ Name = "hearth_vault2";  Path = "gno.land/r/$Addr/hearth_vault2";  Dir = "r/hearth_vault2" },
     @{ Name = "hearth_status2"; Path = "gno.land/r/$Addr/hearth_status2"; Dir = "r/hearth_status2" },
     @{ Name = "hearth_names";   Path = "gno.land/r/$Addr/hearth_names";   Dir = "r/hearth_names" }
 )
-$steps = if ($V2) { $v2 } else { $v1 }
+$steps = if ($V2) { $stepsV2 } else { $v1 }
 
 foreach ($s in $steps) {
     if ($Only -ne "" -and $s.Name -ne $Only) { continue }
