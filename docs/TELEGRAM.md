@@ -82,7 +82,7 @@ Connect button: `https://t.me/<BOT_USERNAME>?start=<connected wallet address>`.
 Show "Connected" state only as a hint (the app cannot read Telegram's state);
 the bot replies in Telegram when it works.
 
-## Honest limits
+## Scope
 
 - Anyone can link any address. Alerts only repeat public chain data, so this
   leaks nothing new, but linking is not proof of ownership.

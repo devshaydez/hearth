@@ -34,7 +34,7 @@ chain itself does.
   mempool cannot redirect the money.
 - The secret is only ever on-chain as a hash until the reveal.
 
-## Honest limits
+## Scope
 
 - It cannot stop a thief who acts first. Before the reveal, a thief with the
   owner key can still call `ReserveWithdraw` and start their own withdrawal.
