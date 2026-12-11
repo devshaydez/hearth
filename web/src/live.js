@@ -350,7 +350,12 @@
   const waitAdena = async () => { for (let i = 0; i < 30 && !adena(); i++) await new Promise(r => setTimeout(r, 100)); return adena(); };
   const boot = async () => {
     if (wasConnected && (await waitAdena())) {
-      try { applyAccount(await account()); S.w = 1; S.ld = 1; render(); } catch (e) {}
+      let d = null;
+      try { d = await account(); } catch (e1) {
+        console.warn('Hearth: GetAccount failed on reload, trying to re-establish', e1);
+        try { await adena().AddEstablish('Hearth'); d = await account(); } catch (e2) { console.warn('Hearth: could not restore the wallet session', e2); }
+      }
+      if (d) { applyAccount(d); S.w = 1; S.ld = 1; render(); }
     }
     load();
     if (invite) { if (S.w) checkInvite(); else { M = { k: 'connect' }; rM(); } }
