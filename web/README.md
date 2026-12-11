@@ -1,6 +1,6 @@
 # Hearth: frontend prototype
 
-Hearth is a vault that pays your bills from the earnings on your savings and never touches the savings. This is the interactive frontend for the Gnome Tavern hackathon (Gno.land Onyx testnet). Everything is simulated, testnet only.
+Hearth is a vault that pays your bills from the earnings on your savings and never touches the savings. This is the interactive frontend for the Gnome Tavern hackathon (Gno.land Onyx testnet).
 
 ## Run
 - Open `index.html`, or `npx serve .`. Deploys to Vercel as a static site. `standalone/hearth.html` is the same app in one file.
