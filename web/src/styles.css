@@ -101,3 +101,14 @@ main{padding:12px 14px 96px}.tb{margin-bottom:14px;gap:10px}.tb h1{font-size:28p
 *{scrollbar-width:thin;scrollbar-color:var(--bd) transparent}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:999px;border:3px solid var(--bg)}::-webkit-scrollbar-thumb:hover{background:var(--mute)}::-webkit-scrollbar-corner{background:transparent}
 .md::-webkit-scrollbar-thumb{border-color:var(--bg)}
+
+/* FAQ accordion */
+.faq{border-top:1px solid var(--line)}
+.faq details{margin:0;border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 4px;font-size:20px;font-weight:700;min-height:44px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:10px;height:10px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(-135deg) translateY(-3px)}
+.faq summary:hover{color:var(--et)}
+.faq details>p{margin:0;padding:0 4px 24px;max-width:760px}
+@media(max-width:760px){.faq summary{font-size:17px;padding:18px 2px}}
