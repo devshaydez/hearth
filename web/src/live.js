@@ -172,8 +172,9 @@
       applyAccount(d);
       store.set('hearth.conn', 1);
       S.w = 1; S.ld = 1; M = null; rM();
-      if (S.route === 'home') location.hash = 'position'; else render();
+      if (invite) render(); else if (S.route === 'home') location.hash = 'position'; else render();
       load();
+      checkInvite();
     } catch (e) { M = null; rM(); toast(String(e.message || e)); }
   }
   async function refreshAccount() {
@@ -241,7 +242,7 @@
       const finish = (ad, at) => {
         if (S.payees.some(p => p.addr === ad)) return bad('This payee is already saved.');
         if (!nm) return bad('Give this address a name.');
-        send('Add payee', [py('Propose', [ad, nm])], () => { if (at) { const m = store.get('hearth.at', {}); m[ad] = at; store.set('hearth.at', m); } });
+        send('Add payee', [py('Propose', [ad, nm])], () => { if (at) { const m = store.get('hearth.at', {}); m[ad] = at; store.set('hearth.at', m); } if (ad !== ALICE) copyLink(true); });
       };
       if (val[0] === '@') {
         const u = val.slice(1).toLowerCase();
@@ -272,7 +273,25 @@
     }
   }
 
+  const inviteLink = () => location.origin + location.pathname + '#accept=' + ALICE;
+  function copyLink(added) {
+    const t = inviteLink();
+    const done = () => toast(added ? 'Payee added. Accept link copied. Send it to them so they can accept.' : 'Accept link copied. Send it to the payee.');
+    try { navigator.clipboard.writeText(t).then(done, () => toast('Copy this link and send it to the payee: ' + esc(t))); } catch (e) { toast('Copy this link and send it to the payee: ' + esc(t)); }
+  }
+  // A payee opens the link, connects their own wallet and answers here.
+  async function openInvite(owner) {
+    try {
+      const rows = (await qstr(C.PAYEES, `List("${owner}")`)).split(';').filter(Boolean).map(r => r.split('|'));
+      const mine = rows.find(r => r[0] === ALICE);
+      if (!mine) { toast('This request is not for the wallet you connected.'); return; }
+      if (mine[2] === 'accepted') { toast('You already accepted this request.'); return; }
+      M = { k: 'pview', inv: { owner } }; rM();
+    } catch (e) { toast('Could not read this request right now.'); }
+  }
   const H = {
+    pview() { copyLink(false); },
+    iacc(x) { const owner = M.inv.owner, yes = x === '1'; send(yes ? 'Accept' : 'Decline', [py(yes ? 'Accept' : 'Decline', [owner])]); },
     connect() { M = { k: 'connect' }; rM(); },
     doconn() { M.s = 1; rM(); connect(); },
     disc() { S.w = 0; S.payees = []; S.orders = []; S.feed = []; S.st = S.res = S.ex = S.cap = 0; S.guard = 0; store.set('hearth.conn', 0); location.hash = 'home'; render(); },
@@ -322,6 +341,9 @@
   // Keep the page in step with the chain.
   setInterval(() => { if (!document.hidden) { refreshAccount(); load(); } }, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshAccount(); load(); } });
+  let invite = null;
+  { const m = location.hash.match(/^#accept=(g1[0-9a-z]{38})$/); if (m) { invite = m[1]; history.replaceState(null, '', location.pathname + '#home'); } }
+  const checkInvite = () => { if (invite && S.w) { const o = invite; invite = null; openInvite(o); } };
   const wasConnected = store.get('hearth.conn', 0);
   // Adena injects itself a moment after the page loads, so wait for it
   // before deciding that nobody is connected.
@@ -331,6 +353,7 @@
       try { applyAccount(await account()); S.w = 1; S.ld = 1; render(); } catch (e) {}
     }
     load();
+    if (invite) { if (S.w) checkInvite(); else { M = { k: 'connect' }; rM(); } }
   };
   boot();
 })();
