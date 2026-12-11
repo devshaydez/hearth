@@ -323,12 +323,14 @@
   setInterval(() => { if (!document.hidden) { refreshAccount(); load(); } }, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshAccount(); load(); } });
   const wasConnected = store.get('hearth.conn', 0);
+  // Adena injects itself a moment after the page loads, so wait for it
+  // before deciding that nobody is connected.
+  const waitAdena = async () => { for (let i = 0; i < 30 && !adena(); i++) await new Promise(r => setTimeout(r, 100)); return adena(); };
   const boot = async () => {
-    if (wasConnected && adena()) {
-      try { applyAccount(await account()); S.w = 1; S.ld = 1; } catch (e) {}
+    if (wasConnected && (await waitAdena())) {
+      try { applyAccount(await account()); S.w = 1; S.ld = 1; render(); } catch (e) {}
     }
     load();
   };
-  window.addEventListener('load', () => setTimeout(boot, 300));
-  load();
+  boot();
 })();
