@@ -5,8 +5,7 @@
 
 import { GnoJSONRPCProvider, GnoWallet } from "@gnolang/gno-js-client";
 import { TransactionEndpoint } from "@gnolang/tm2-js-client";
-import { chatsFor } from "./store.js";
-import { hasClaimable } from "./chain.js";
+import { hasClaimable, qevalString } from "./chain.js";
 import { sendMessage } from "./telegram.js";
 
 const RPC_URL = process.env.RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
@@ -108,23 +107,14 @@ async function notify(text: string): Promise<void> {
   if (TG_CHAT) await sendMessage(TG_CHAT, text);
 }
 
-// Sends each owner's lines only to the chats linked to that owner.
-async function dm(byOwner: Map<string, string[]>): Promise<void> {
-  for (const [owner, lines] of byOwner) {
-    if (owner === "") continue;
-    let chats: string[] = [];
-    try {
-      chats = await chatsFor(owner);
-    } catch (err) {
-      console.error("store unavailable, skipping DMs:", String(err).slice(0, 120));
-      return;
-    }
-    for (const chat of chats) await sendMessage(chat, ["Hearth", ...lines].join("\n"));
-  }
-}
-
 function ownerOf(events: ChainEvent[], fallback: string): string {
   return events.map((e) => attr(e, "owner")).find((o) => o) ?? fallback;
+}
+
+// Owners with a vault account, read with a plain RPC call (no signing library).
+export async function listOwners(): Promise<string[]> {
+  const s = await qevalString("Owners()");
+  return s === "" ? [] : s.split(",");
 }
 
 function parseOwners(expr: string): string[] {
@@ -201,7 +191,6 @@ export async function runOnce(only?: string): Promise<string[]> {
   // /payout reports to the person who asked, so no extra DM or feed post.
   if (only) return lines;
 
-  await dm(byOwner);
   // One public-feed message per run, and only if something happened.
   if (lines.length > 0) await notify(["Hearth", ...lines].join("\n"));
   else console.log(`[${new Date().toISOString()}] nothing to report`);

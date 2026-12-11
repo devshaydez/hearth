@@ -3,6 +3,7 @@
 window.HEARTH_CONFIG={
   TG_BOT:'hearthalerts_bot',
   LIVE:true,
+  KEEPER_URL:'https://hearth-keeper-one.vercel.app',
   GITHUB:'https://github.com/devshaydez/hearth',
   EXPLORER:'https://onyx.testnets.gno.land',
   FAUCET:'https://faucet.gno.land',

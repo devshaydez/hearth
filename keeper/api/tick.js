@@ -34124,28 +34124,31 @@ var GnoWallet = class extends Wallet {
 };
 _defineProperty(GnoWallet, "realms", []);
 
-// src/store.ts
-var URL_ = process.env.UPSTASH_REDIS_REST_URL ?? "";
-var TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
-async function redis(cmd) {
-  if (!URL_ || !TOKEN) throw new Error("UPSTASH_REDIS_REST_URL/TOKEN not set");
-  const res = await fetch(URL_, {
-    method: "POST",
-    headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
-    body: JSON.stringify(cmd)
-  });
-  if (!res.ok) throw new Error(`redis ${res.status}`);
-  const body = await res.json();
-  if (body.error) throw new Error(body.error);
-  return body.result;
-}
-async function chatsFor(addr) {
-  return await redis(["SMEMBERS", `hearth:addr:${addr}`]) ?? [];
-}
-
 // src/chain.ts
 var RPC_URL = process.env.RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
 var VAULT_PATH = process.env.VAULT_PATH ?? "gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault";
+async function qevalString(expr) {
+  const res = await fetch(RPC_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "abci_query",
+      params: { path: "vm/qeval", data: Buffer.from(`${VAULT_PATH}.${expr}`).toString("base64"), height: "0", prove: false }
+    }),
+    signal: AbortSignal.timeout(15e3)
+  });
+  if (!res.ok) throw new Error(`rpc http ${res.status}`);
+  const body = await res.json();
+  if (body.error) throw new Error(`rpc error ${body.error.message ?? ""}`);
+  const base = body.result?.response?.ResponseBase;
+  if (base?.Error) throw new Error(`vm error ${String(base.Log ?? "").slice(0, 160)}`);
+  const text = Buffer.from(base?.Data ?? "", "base64").toString("utf8");
+  const m = text.match(/"((?:[^"\\]|\\.)*)"/);
+  if (!m) throw new Error("unexpected reply from the chain");
+  return m[1];
+}
 var VAULT_ADDR = process.env.VAULT_ADDR ?? "g1ka8p0yf39ec7zpndalekvfgx4w5yxhc00hyuad";
 async function hasClaimable() {
   const res = await fetch(RPC_URL, {
@@ -34174,11 +34177,11 @@ async function hasClaimable() {
 }
 
 // src/telegram.ts
-var TOKEN2 = process.env.TELEGRAM_BOT_TOKEN ?? "";
+var TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
 async function sendMessage(chatId, text) {
-  if (!TOKEN2) return false;
+  if (!TOKEN) return false;
   try {
-    const res = await fetch(`https://api.telegram.org/bot${TOKEN2}/sendMessage`, {
+    const res = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true })
@@ -34268,21 +34271,12 @@ async function notify(text) {
   console.log(text);
   if (TG_CHAT) await sendMessage(TG_CHAT, text);
 }
-async function dm(byOwner) {
-  for (const [owner, lines] of byOwner) {
-    if (owner === "") continue;
-    let chats = [];
-    try {
-      chats = await chatsFor(owner);
-    } catch (err) {
-      console.error("store unavailable, skipping DMs:", String(err).slice(0, 120));
-      return;
-    }
-    for (const chat of chats) await sendMessage(chat, ["Hearth", ...lines].join("\n"));
-  }
-}
 function ownerOf(events, fallback) {
   return events.map((e) => attr(e, "owner")).find((o) => o) ?? fallback;
+}
+async function listOwners() {
+  const s = await qevalString("Owners()");
+  return s === "" ? [] : s.split(",");
 }
 function parseOwners(expr) {
   const m = expr.match(/"([^"]*)"/);
@@ -34340,7 +34334,6 @@ async function runOnce(only) {
     }
   }
   if (only) return lines;
-  await dm(byOwner);
   if (lines.length > 0) await notify(["Hearth", ...lines].join("\n"));
   else console.log(`[${(/* @__PURE__ */ new Date()).toISOString()}] nothing to report`);
   return lines;
@@ -34367,6 +34360,92 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   });
 }
 
+// src/store.ts
+var URL_ = process.env.UPSTASH_REDIS_REST_URL ?? "";
+var TOKEN2 = process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
+async function redis(cmd) {
+  if (!URL_ || !TOKEN2) throw new Error("UPSTASH_REDIS_REST_URL/TOKEN not set");
+  const res = await fetch(URL_, {
+    method: "POST",
+    headers: { authorization: `Bearer ${TOKEN2}`, "content-type": "application/json" },
+    body: JSON.stringify(cmd)
+  });
+  if (!res.ok) throw new Error(`redis ${res.status}`);
+  const body = await res.json();
+  if (body.error) throw new Error(body.error);
+  return body.result;
+}
+async function chatsFor(addr) {
+  return await redis(["SMEMBERS", `hearth:addr:${addr}`]) ?? [];
+}
+async function cooldown(key, secs) {
+  return await redis(["SET", `hearth:cd:${key}`, "1", "NX", "EX", secs]) === "OK";
+}
+async function getSeen(owner) {
+  const v = await redis(["GET", `hearth:seen:${owner}`]);
+  return v === null ? null : Number(v);
+}
+async function setSeen(owner, at) {
+  await redis(["SET", `hearth:seen:${owner}`, String(at)]);
+}
+
+// src/alerts.ts
+var sym = (tok) => tok.split(".").pop() ?? tok;
+var amt = (units, tok) => `${(Number(units) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 })} ${sym(tok)}`;
+function parseFeed(raw) {
+  if (!raw) return [];
+  return raw.split(";").map((r) => r.split("|")).filter((f) => f.length >= 7).map((f) => ({ at: Number(f[0]), kind: f[1], id: f[3], amount: f[4], token: f[5], extra: f[6] })).sort((a, b) => a.at - b.at);
+}
+function alertText(e) {
+  switch (e.kind) {
+    case "Paid": {
+      const cap = Number(e.extra.split(" ")[0] || 0);
+      return `Paid ${amt(e.amount, e.token)} on order #${e.id}` + (cap > 0 ? ` (${amt(cap, e.token)} from your deposit).` : " from yield.");
+    }
+    case "Paid in part": {
+      const [cap, left] = e.extra.split(" ").map(Number);
+      return `Paid ${amt(e.amount, e.token)} on order #${e.id}. ${amt(left || 0, e.token)} still owed, because yield was short.` + (cap > 0 ? ` ${amt(cap, e.token)} came from your deposit.` : "");
+    }
+    case "Failed":
+      return `Order #${e.id} was not paid: ${e.extra.replace(/_/g, " ").toLowerCase()}.`;
+    case "Guard triggered":
+      return `Safety rule triggered: ${e.extra.replace(/_/g, " ").toLowerCase()}. An exit was started to protect your deposit.`;
+    case "Harvested":
+      return `New yield arrived: ${amt(e.amount, e.token)}.`;
+    default:
+      return null;
+  }
+}
+async function alertOwner(owner) {
+  const chats = await chatsFor(owner);
+  if (chats.length === 0) return 0;
+  const entries = parseFeed(await qevalString(`Feed("${owner}", 40)`));
+  const now = Math.floor(Date.now() / 1e3);
+  const cursor = await getSeen(owner) ?? now - 86400;
+  const fresh = entries.filter((e) => e.at > cursor);
+  let sent = 0;
+  for (const e of fresh) {
+    const text = alertText(e);
+    if (!text) continue;
+    if (e.kind === "Failed" && !await cooldown(`fail:${owner}:${e.id}`, 6 * 3600)) continue;
+    for (const chat of chats) await sendMessage(chat, `Hearth
+${text}`);
+    sent++;
+  }
+  if (entries.length > 0) await setSeen(owner, Math.max(cursor, ...entries.map((e) => e.at)));
+  else await setSeen(owner, now);
+  return sent;
+}
+async function alertAll(owners) {
+  for (const o of owners) {
+    try {
+      await alertOwner(o);
+    } catch (err) {
+      console.error("alerts failed for", o.slice(0, 10), String(err).slice(0, 120));
+    }
+  }
+}
+
 // src/tickRoute.ts
 async function GET(request) {
   const secret = process.env.CRON_SECRET ?? "";
@@ -34379,6 +34458,7 @@ async function GET(request) {
   }
   try {
     const lines = await runOnce(owner);
+    await alertAll(await listOwners());
     return Response.json({ ok: true, lines });
   } catch (err) {
     console.error("tick failed:", String(err).slice(0, 300));

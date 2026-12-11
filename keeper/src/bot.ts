@@ -1,7 +1,7 @@
 // What the bot says back to /start, /stop and /status. Pure logic over the
 // store, so it is the same on Vercel or any other host.
 
-import { ADDRESS_RE, addressesOf, cooldown, link, unlinkChat } from "./store.js";
+import { ADDRESS_RE, addressesOf, cooldown, link, unlinkChat, unlinkOne } from "./store.js";
 import { nextText, ordersText, positionText, yieldText } from "./format.js";
 import { parseCommand, sendMessage, type Update } from "./telegram.js";
 
@@ -22,6 +22,11 @@ export async function handleUpdate(u: Update): Promise<void> {
   const c = parseCommand(u);
   if (!c) return;
   if (c.cmd === "/start") {
+    // The app's "Telegram connected" button opens /start off_<address>.
+    if (c.arg.startsWith("off_") && ADDRESS_RE.test(c.arg.slice(4))) {
+      await unlinkOne(c.chatId, c.arg.slice(4));
+      return void (await sendMessage(c.chatId, `Disconnected. No more alerts for ${c.arg.slice(4)} in this chat.`));
+    }
     if (!ADDRESS_RE.test(c.arg)) return void (await sendMessage(c.chatId, HELP));
     await link(c.chatId, c.arg);
     await sendMessage(

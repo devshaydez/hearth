@@ -1,7 +1,8 @@
 // Source of api/tick.js (a single bundled file, see package.json "build").
 // Vercel Cron and the pinger send "Authorization: Bearer $CRON_SECRET".
 // "?owner=g1..." runs just that owner (used by the bot's /payout).
-import { runOnce } from "./keeper.js";
+import { runOnce, listOwners } from "./keeper.js";
+import { alertAll } from "./alerts.js";
 
 export async function GET(request: Request): Promise<Response> {
   const secret = process.env.CRON_SECRET ?? "";
@@ -14,6 +15,8 @@ export async function GET(request: Request): Promise<Response> {
   }
   try {
     const lines = await runOnce(owner);
+    // Alerts come from the vault's on-chain log, whoever started the run.
+    await alertAll(await listOwners());
     return Response.json({ ok: true, lines });
   } catch (err) {
     console.error("tick failed:", String(err).slice(0, 300));

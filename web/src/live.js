@@ -16,6 +16,7 @@
     GNS_PKG: 'gno.land/r/gnoswap/gns',
     GNS: 'gno.land/r/gnoswap/gns.GNS',
     WUGNOT: 'gno.land/r/gnoland/wugnot.wugnot',
+    KEEPER: CF.KEEPER_URL || '',
     GAS_FEE: 250000,
     GAS: 200000000,
   };
@@ -37,6 +38,13 @@
   S.exS = false;
 
   check = () => { const ok = !!S.auditOK; return [['All GNS accounted for', ok], ['No one is credited more yield than was earned', ok], ['Yield-only orders never touched the deposit', ok]]; };
+
+  // ---------- remember the session so a refresh feels instant ----------
+  const CK = 'hearth.cache';
+  const KEYS = ['st', 'res', 'ex', 'exAt', 'cap', 'guard', 'mlock', 'stall', 'exL', 'exS', 'orders', 'payees', 'feed', 'ticks', 'tot', 'yl', 'bal', 'lastY', 'tg', 'vTot', 'pay', 'last', 'live'];
+  const saveCache = () => { const s = {}; KEYS.forEach(k => { s[k] = S[k]; }); store.set(CK, { addr: ALICE, gnot: S.gnot ? 1 : 0, s }); };
+  { const c = store.get(CK, null);
+    if (store.get('hearth.conn', 0) && c && c.addr && c.s) { ALICE = c.addr; Object.assign(S, c.s); S.w = 1; S.net = 1; S.gnot = c.gnot !== 0; S.ld = 0; render(); } }
 
   // ---------- reads (plain JSON-RPC, no library, no key) ----------
   async function qraw(pkg, expr) {
@@ -116,6 +124,7 @@
       const i = info.split('|');
       S.vTot = +i[0] / U; S.pay = +i[3]; S.last = (+i[4] || 0) * 1000; S.live = (+i[5] || 604800) / 86400; S.halt = i[6] === '1'; S.auditOK = i[7] === '1'; S.down = 0;
       if (S.w) {
+        if (C.KEEPER) fetch(C.KEEPER + '/api/status?addr=' + ALICE).then(r => r.json()).then(j => { if (j && j.ok && S.tg !== j.linked) { S.tg = j.linked; saveCache(); render(); } }).catch(() => {});
         const z = parsePos(pos);
         S.payees = (pay ? pay.split(';') : []).map(r => { const [addr, label, st] = r.split('|'); const at = (store.get('hearth.at', {}))[addr] || null; return { id: addr, name: label || sh(addr), addr, at, st: addr === ALICE ? 'Accepted' : st[0].toUpperCase() + st.slice(1) }; });
         Object.assign(S, { st: z.st, res: z.res, ex: z.ex, exAt: z.exAt, cap: z.cap, guard: z.guard, mlock: z.mlock, stall: z.stall, exL: z.exL, exS: z.exS, orders: z.orders });
@@ -127,6 +136,7 @@
         S.feed.filter(f => f.type === 'Harvested').slice().reverse().forEach(f => { const k = f.txt.match(/Harvested [\d.,]+ (\w+)/); const v = parseFloat(String(f.amt).replace(/,/g, '')); if (!k) return; (by[f.t] = by[f.t] || { GNS: 0, wugnot: 0, tUSD: 0 })[k[1]] = v; });
         S.ticks = Object.keys(by).sort().map(k => by[k]).slice(-24);
         resolveMoved();
+        saveCache();
       } else {
         S.feed = [];
       }
@@ -193,11 +203,22 @@
     M = null; rM(); render();
   }
 
+  // Checked only when signing, so a refresh never pops up Adena by itself.
+  async function ensure() {
+    try { const d = await account(); applyAccount(d); return true; } catch (e) {}
+    try {
+      const e2 = await adena().AddEstablish('Hearth');
+      if (!okRes(e2) && !(e2 && e2.type === 'ALREADY_CONNECTED')) return false;
+      applyAccount(await account()); return true;
+    } catch (e) { return false; }
+  }
+
   // One transaction, one or more messages, signed in Adena.
   async function send(title, calls, done) {
     TM.forEach(clearTimeout);
     M = { k: 'tx', title, s: 0 }; rM();
     try {
+      if (!(await ensure())) { M.s = 3; rM(); return; }
       const r = await adena().DoContract({
         messages: calls.map(c => ({ type: '/vm.m_call', value: { caller: ALICE, send: '', pkg_path: c.pkg, func: c.fn, args: c.args.map(String) } })),
         gasFee: C.GAS_FEE, gasWanted: C.GAS,
@@ -210,6 +231,7 @@
       M.s = 1; rM();
       M.h = (r.data && (r.data.hash || r.data.txHash)) || '';
       M.s = 2; rM();
+      if (C.KEEPER) setTimeout(() => fetch(C.KEEPER + '/api/notify?addr=' + ALICE, { mode: 'no-cors' }).catch(() => {}), 2500);
       if (done) done();
       await load();
     } catch (e) {
@@ -294,7 +316,7 @@
     iacc(x) { const owner = M.inv.owner, yes = x === '1'; send(yes ? 'Accept' : 'Decline', [py(yes ? 'Accept' : 'Decline', [owner])]); },
     connect() { M = { k: 'connect' }; rM(); },
     doconn() { M.s = 1; rM(); connect(); },
-    disc() { S.w = 0; S.payees = []; S.orders = []; S.feed = []; S.st = S.res = S.ex = S.cap = 0; S.guard = 0; store.set('hearth.conn', 0); location.hash = 'home'; render(); },
+    disc() { S.w = 0; S.payees = []; S.orders = []; S.feed = []; S.st = S.res = S.ex = S.cap = 0; S.guard = 0; store.set('hearth.conn', 0); store.set(CK, null); S.tg = false; location.hash = 'home'; render(); },
     net() { switchNet(); },
     claim() { send('Claim', [v('ClaimWithdraw', [])]); },
     pause(x) { send('Pause order', [v('PauseOrder', [x])]); },
@@ -350,12 +372,14 @@
   const waitAdena = async () => { for (let i = 0; i < 30 && !adena(); i++) await new Promise(r => setTimeout(r, 100)); return adena(); };
   const boot = async () => {
     if (wasConnected && (await waitAdena())) {
-      let d = null;
-      try { d = await account(); } catch (e1) {
-        console.warn('Hearth: GetAccount failed on reload, trying to re-establish', e1);
-        try { await adena().AddEstablish('Hearth'); d = await account(); } catch (e2) { console.warn('Hearth: could not restore the wallet session', e2); }
-      }
-      if (d) { applyAccount(d); S.w = 1; S.ld = 1; render(); }
+      // Verify quietly in the background. The page is already showing the saved session.
+      try {
+        const d = await account();
+        const changed = d.address !== ALICE;
+        applyAccount(d);
+        if (changed) { Object.assign(S, { st: 0, res: 0, ex: 0, cap: 0, orders: [], payees: [], feed: [], guard: 0, tg: false }); }
+        S.w = 1; S.ld = changed ? 1 : 0; render();
+      } catch (e) { console.warn('Hearth: could not confirm the wallet right now; staying signed in and checking again when you sign', e); }
     }
     load();
     if (invite) { if (S.w) checkInvite(); else { M = { k: 'connect' }; rM(); } }

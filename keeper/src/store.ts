@@ -46,3 +46,20 @@ export async function addressesOf(chatId: string): Promise<string[]> {
 export async function cooldown(key: string, secs: number): Promise<boolean> {
   return (await redis(["SET", `hearth:cd:${key}`, "1", "NX", "EX", secs])) === "OK";
 }
+
+// Last on-chain log time already alerted, per owner.
+export async function getSeen(owner: string): Promise<number | null> {
+  const v = (await redis(["GET", `hearth:seen:${owner}`])) as string | null;
+  return v === null ? null : Number(v);
+}
+export async function setSeen(owner: string, at: number): Promise<void> {
+  await redis(["SET", `hearth:seen:${owner}`, String(at)]);
+}
+
+export async function unlinkOne(chatId: string, addr: string): Promise<void> {
+  await redis(["SREM", `hearth:addr:${addr}`, chatId]);
+  await redis(["SREM", `hearth:chat:${chatId}`, addr]);
+}
+export async function isLinked(addr: string): Promise<boolean> {
+  return Number(await redis(["SCARD", `hearth:addr:${addr}`])) > 0;
+}
