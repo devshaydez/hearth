@@ -35,7 +35,6 @@
   S.vTot = 0;
   S.exL = true;
   S.exS = false;
-  txl = h => (h ? `<a href="#" data-a="none" title="${h}">${h.slice(0, 4)}…${h.slice(-4)}</a>` : '');
 
   check = () => { const ok = !!S.auditOK; return [['All GNS accounted for', ok], ['No one is credited more yield than was earned', ok], ['Yield-only orders never touched the deposit', ok]]; };
 

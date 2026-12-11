@@ -3,6 +3,9 @@
 window.HEARTH_CONFIG={
   TG_BOT:'hearthalerts_bot',
   LIVE:true,
+  GITHUB:'https://github.com/devshaydez/hearth',
+  EXPLORER:'https://onyx.testnets.gno.land',
+  FAUCET:'https://faucet.gno.land',
   CHAIN:'onyx-1',
   RPC:'https://rpc.onyx.testnets.gno.land:443',
   VAULT_PATH:'gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault2',
