@@ -53,7 +53,7 @@
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'abci_query', params: { path: 'vm/qeval', data: btoa(pkg + '.' + expr), height: '0', prove: false } }),
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(25000),
     });
     if (!res.ok) throw new Error('rpc http ' + res.status);
     const j = await res.json();
@@ -118,7 +118,7 @@
   let loading = 0, loadingSince = 0;
   async function load() {
     // A read that never answers must not block every later refresh.
-    if (loading && Date.now() - loadingSince < 20000) return;
+    if (loading && Date.now() - loadingSince < 30000) return;
     loading = 1; loadingSince = Date.now();
     try {
       const jobs: any[] = [qstr(C.VAULT, 'Info()')];
