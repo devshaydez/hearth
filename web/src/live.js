@@ -52,6 +52,7 @@
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'abci_query', params: { path: 'vm/qeval', data: btoa(pkg + '.' + expr), height: '0', prove: false } }),
+      signal: AbortSignal.timeout(12000),
     });
     if (!res.ok) throw new Error('rpc http ' + res.status);
     const j = await res.json();
@@ -113,10 +114,11 @@
     });
   }
 
-  let loading = 0;
+  let loading = 0, loadingSince = 0;
   async function load() {
-    if (loading) return;
-    loading = 1;
+    // A read that never answers must not block every later refresh.
+    if (loading && Date.now() - loadingSince < 20000) return;
+    loading = 1; loadingSince = Date.now();
     try {
       const jobs = [qstr(C.VAULT, 'Info()')];
       if (S.w) jobs.push(qstr(C.VAULT, `Position("${ALICE}")`), qstr(C.PAYEES, `List("${ALICE}")`), qstr(C.VAULT, `Feed("${ALICE}", 100)`), qint(C.GNS_PKG, `BalanceOf("${ALICE}")`).catch(() => null));
@@ -124,7 +126,7 @@
       const i = info.split('|');
       S.vTot = +i[0] / U; S.pay = +i[3]; S.last = (+i[4] || 0) * 1000; S.live = (+i[5] || 604800) / 86400; S.halt = i[6] === '1'; S.auditOK = i[7] === '1'; S.down = 0;
       if (S.w) {
-        if (C.KEEPER) fetch(C.KEEPER + '/api/status?addr=' + ALICE).then(r => r.json()).then(j => { if (j && j.ok && S.tg !== j.linked) { S.tg = j.linked; saveCache(); render(); } }).catch(() => {});
+        if (C.KEEPER) fetch(C.KEEPER + '/api/status?addr=' + ALICE, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => { if (j && j.ok && S.tg !== j.linked) { S.tg = j.linked; saveCache(); render(); } }).catch(() => {});
         const z = parsePos(pos);
         S.payees = (pay ? pay.split(';') : []).map(r => { const [addr, label, st] = r.split('|'); const at = (store.get('hearth.at', {}))[addr] || null; return { id: addr, name: label || sh(addr), addr, at, st: addr === ALICE ? 'Accepted' : st[0].toUpperCase() + st.slice(1) }; });
         Object.assign(S, { st: z.st, res: z.res, ex: z.ex, exAt: z.exAt, cap: z.cap, guard: z.guard, mlock: z.mlock, stall: z.stall, exL: z.exL, exS: z.exS, orders: z.orders });
