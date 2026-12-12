@@ -69,7 +69,7 @@
   const qint = async (pkg, expr) => { const m = (await qraw(pkg, expr)).match(/\((-?\d+)/); return m ? +m[1] : 0; };
 
   function parsePos(raw) {
-    const z = { st: 0, res: 0, ex: 0, exAt: 0, cap: 0, guard: 0, lastY: 0, mlock: 7, stall: 24, exL: true, exS: false, yl: { GNS: 0, wugnot: 0, tUSD: 0 }, earned: 0, orders: [] };
+    const z: any = { st: 0, res: 0, ex: 0, exAt: 0, cap: 0, guard: 0, lastY: 0, mlock: 7, stall: 24, exL: true, exS: false, yl: { GNS: 0, wugnot: 0, tUSD: 0 }, earned: 0, orders: [] };
     if (!raw || raw === 'none') return z;
     for (const rec of raw.split(';')) {
       const f = rec.split('|');
@@ -120,14 +120,14 @@
     if (loading && Date.now() - loadingSince < 20000) return;
     loading = 1; loadingSince = Date.now();
     try {
-      const jobs = [qstr(C.VAULT, 'Info()')];
+      const jobs: any[] = [qstr(C.VAULT, 'Info()')];
       if (S.w) jobs.push(qstr(C.VAULT, `Position("${ALICE}")`), qstr(C.PAYEES, `List("${ALICE}")`), qstr(C.VAULT, `Feed("${ALICE}", 100)`), qint(C.GNS_PKG, `BalanceOf("${ALICE}")`).catch(() => null));
       const [info, pos, pay, feed, bal] = await Promise.all(jobs);
       const i = info.split('|');
       S.vTot = +i[0] / U; S.pay = +i[3]; S.last = (+i[4] || 0) * 1000; S.live = (+i[5] || 604800) / 86400; S.halt = i[6] === '1'; S.auditOK = i[7] === '1'; S.down = 0;
       if (S.w) {
         if (C.KEEPER) fetch(C.KEEPER + '/api/status?addr=' + ALICE, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => { if (j && j.ok && S.tg !== j.linked) { S.tg = j.linked; saveCache(); render(); } }).catch(() => {});
-        const z = parsePos(pos);
+        const z: any = parsePos(pos);
         S.payees = (pay ? pay.split(';') : []).map(r => { const [addr, label, st] = r.split('|'); const at = (store.get('hearth.at', {}))[addr] || null; return { id: addr, name: label || sh(addr), addr, at, st: addr === ALICE ? 'Accepted' : st[0].toUpperCase() + st.slice(1) }; });
         Object.assign(S, { st: z.st, res: z.res, ex: z.ex, exAt: z.exAt, cap: z.cap, guard: z.guard, mlock: z.mlock, stall: z.stall, exL: z.exL, exS: z.exS, orders: z.orders });
         S.lastY = z.lastY || now();
@@ -216,7 +216,7 @@
   }
 
   // One transaction, one or more messages, signed in Adena.
-  async function send(title, calls, done) {
+  async function send(title, calls, done?) {
     TM.forEach(clearTimeout);
     M = { k: 'tx', title, s: 0 }; rM();
     try {
@@ -354,12 +354,14 @@
     auto() { M = null; rM(); location.href = location.pathname + '?demo#home'; },
   };
   const baseAct = act;
+  // @ts-ignore: swaps the prototype action handler for the live one
   act = function (a, x) {
     if (a === 'sub') return liveSubmit();
     if (a === 'open' && need()) return;
     if (H[a]) return H[a](x);
     return baseAct(a, x);
   };
+  // @ts-ignore: swaps the prototype submit handler for the live one
   submit = liveSubmit;
 
   // Keep the page in step with the chain.

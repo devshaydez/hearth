@@ -4,7 +4,7 @@ Hearth is a vault that pays your bills from the earnings on your savings and nev
 
 ## Run
 - Open `index.html`, or `npx serve .`. Deploys to Vercel as a static site. `standalone/hearth.html` is the same app in one file.
-- Config: `config.js` (Telegram bot name). See `.env.example` for the real env vars.
+- Config: `src/config.ts` (bot name, addresses, URLs). See `.env.example` for the real env vars.
 
 ## What is inside
 - Landing page with live proof, how it works, trust, examples, demo video, FAQ.

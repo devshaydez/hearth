@@ -1,8 +1,14 @@
 {
-  "name": "hearth-prototype",
+  "name": "hearth-web",
   "private": true,
   "version": "1.0.0",
+  "description": "Hearth app: TypeScript compiled to a single script, no framework.",
   "scripts": {
-    "start": "npx serve ."
+    "check": "tsc -p . --noEmit",
+    "build": "tsc -p . && node scripts/copy.mjs",
+    "start": "npm run build && npx serve dist"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3"
   }
 }

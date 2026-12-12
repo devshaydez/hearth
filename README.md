@@ -105,7 +105,7 @@ gnokey query vm/qeval -remote https://rpc.onyx.testnets.gno.land:443 \
 | `r/hearth_status2` | Public status and on-chain check |
 | `r/hearth_names` | `@username` resolution |
 | `keeper/` | Serverless keeper, Telegram bot and alert engine (TypeScript) |
-| `web/` | Landing page and app: Adena wallet, direct chain reads, no backend needed |
+| `web/` | Landing page and app in TypeScript: Adena wallet, direct chain reads, no backend needed |
 | `scripts/` | `deploy.ps1` deploys the contracts in order |
 | `docs/` | Design, Telegram, deploy, break-glass and walkthrough notes |
 
@@ -119,8 +119,8 @@ gnokey query vm/qeval -remote https://rpc.onyx.testnets.gno.land:443 \
 ## Build and run
 
 ```
-# App: static files, no build step
-cd web && npx serve .
+# App: TypeScript compiled to one script
+cd web && npm install && npm start
 
 # Keeper and bot
 cd keeper && npm install && npm run check && npm run build
@@ -137,7 +137,7 @@ Keeper and bot setup is in [docs/TELEGRAM.md](docs/TELEGRAM.md). Add `?demo` to 
 
 ## Stack
 
-Gno on Gno.land Onyx · GnoSwap governance staker and protocol fees · Adena wallet · TypeScript on Vercel for the keeper, bot and alerts · Upstash Redis for chat links · vanilla JavaScript front end with direct JSON-RPC reads.
+Gno on Gno.land Onyx · GnoSwap governance staker and protocol fees · Adena wallet · TypeScript on Vercel for the keeper, bot and alerts · Upstash Redis for chat links · TypeScript front end, no framework, direct JSON-RPC reads.
 
 ## License
 
