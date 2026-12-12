@@ -1,4 +1,4 @@
-keeper/api/tick.js linguist-generated=true
-web/standalone/* linguist-generated=true
+keeper/api/tick.js linguist-generated=true linguist-vendored=true
+web/standalone/* linguist-generated=true linguist-vendored=true
 web/reference/* linguist-documentation=true
 *.gno linguist-language=Go
