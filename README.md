@@ -6,7 +6,7 @@
 
 A vault on Gno.land that keeps your GNS staked in GnoSwap's governance staker and pays your bills from the yield, on a schedule, with nobody pressing a button.
 
-[Live app](https://hearth-live.vercel.app) · [Telegram bot](https://t.me/hearthalerts_bot) · [Vault on the explorer](https://onyx.testnets.gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault2) · [Deployments](DEPLOYMENTS.md)
+[Live app](https://hearth-live.vercel.app/) · [Telegram bot](https://t.me/hearthalerts_bot) · [Vault on the explorer](https://onyx.testnets.gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault2) · [Deployments](DEPLOYMENTS.md)
 
 Built for the Gnome Tavern hackathon · Gno.land Onyx (`onyx-1`)
 
@@ -111,7 +111,7 @@ gnokey query vm/qeval -remote https://rpc.onyx.testnets.gno.land:443 \
 
 ## Try it in two minutes
 
-1. Open the [app](https://hearth-live.vercel.app), connect Adena on Onyx and deposit GNS.
+1. Open the [app](https://hearth-live.vercel.app/), connect Adena on Onyx and deposit GNS.
 2. Save a mandate, add a payee and add a standing order.
 3. Press **Run payouts now**. The vault harvests, pays what is due and writes it to the activity log.
 4. Tap **Connect Telegram** and the payment arrives as a private message.

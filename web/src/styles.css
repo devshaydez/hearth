@@ -41,7 +41,7 @@ label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
 @keyframes in{from{background:rgba(242,138,75,.25)}}
 .nav{display:flex;align-items:center;justify-content:space-between;padding:20px 48px}.nav .logo,.bo{flex:1}.pill button{white-space:nowrap}.bo{display:flex;justify-content:flex-end}
 .out{border:1px solid var(--ink);border-radius:14px;padding:13px 20px;font-size:14px;font-weight:600;text-decoration:none;background:var(--chip);color:var(--ink)}
-.stage{position:relative;height:640px;max-width:none;margin:0}
+.stage{position:relative;height:520px;max-width:none;margin:0}
 .wmw{position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:3;white-space:nowrap}.sm{font-size:24px;font-weight:600;margin-left:6px}.wm{font-size:clamp(110px,15vw,200px);line-height:.92}
 .art{position:absolute;left:50%;top:90px;width:300px;height:420px;margin-left:-150px}
 .halo{position:absolute;left:-130px;top:60px;width:560px;height:440px;background:radial-gradient(closest-side,rgba(242,138,75,.3),transparent);filter:blur(30px)}
