@@ -1,26 +1,16 @@
-# Hearth: frontend prototype
+# Hearth web app
 
-Hearth is a vault that pays your bills from the earnings on your savings and never touches the savings. This is the interactive frontend for the Gnome Tavern hackathon (Gno.land Onyx testnet).
+TypeScript, no framework. `tsc` compiles `src/*.ts` to one script.
 
-## Run
-- Open `index.html`, or `npx serve .`. Deploys to Vercel as a static site. `standalone/hearth.html` is the same app in one file.
-- Config: `src/config.ts` (bot name, addresses, URLs). See `.env.example` for the real env vars.
+```
+npm install
+npm start        # builds into dist/ and serves it
+npm run check    # type-check only
+```
 
-## What is inside
-- Landing page with live proof, how it works, trust, examples, demo video, FAQ.
-- App: Position (charts), Orders (add, edit, pause, cancel), Mandate and Guard, Payees (accept, rename, remove), Activity and status (feed, keeper, on-chain check, alerts), Settings (Telegram).
-- States: empty, loading, pending, error, "Live data unavailable", wrong network, no GNOT, GnoSwap halt, stale keeper, Guard fired, behind and at risk, declined and renamed payees.
-- Motion: staged page entrance, scroll reveals, count-up figures, modal in and out, toasts, row slide-ins, Tick progress. Everything is off under reduced motion.
-- A simulated keeper runs a Tick every 15 simulated minutes. Demo controls sit at the bottom of every screen.
+- `src/app.ts`: the interface and the simulated mode (add `?demo` to the address)
+- `src/live.ts`: the live layer: reads the chain over JSON-RPC and signs with Adena
+- `src/config.ts`: bot name, contract paths and URLs
+- `src/styles.css`: all styling
 
-## Folders
-`src/` app code · `tokens/` colour and type tokens · `production/` types and chain interface for the TypeScript build · `design/` earlier design canvas files (landing, system, Position) · `reference/` the brief and both reference images · `docs/` demo script.
-
-Fonts: Pixelify Sans and Hanken Grotesk (both open licence) load from Google Fonts.
-
-## Links
-Live prototype: https://claude.ai/artifact/GM9Zk4MJdtcH75wnpPJN9L
-Design canvas (the files in design/ open in this viewer, not on their own): https://claude.ai/artifact/AVF5gmTEkGisoz9LG6GHke
-
-## Layout checks
-Tested in a real browser at 21 widths from 320 to 1920 across every screen and every dialog: no horizontal scroll, no clipped text, no overlaps. Tablet widths (761 to 1180) collapse the grids to two columns.
+Deploys to Vercel: `vercel.json` runs the build and serves `dist/`.
