@@ -30,6 +30,7 @@
 
   VAULT = C.VAULT_ADDR || VAULT;
   S.run = 0;
+  S.txs = [];
   S.down = 0;
   S.ld = 0;
   S.last = 0;
@@ -127,6 +128,7 @@
       S.vTot = +i[0] / U; S.pay = +i[3]; S.last = (+i[4] || 0) * 1000; S.live = (+i[5] || 604800) / 86400; S.halt = i[6] === '1'; S.auditOK = i[7] === '1'; S.down = 0;
       if (S.w) {
         if (C.KEEPER) fetch(C.KEEPER + '/api/status?addr=' + ALICE, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => { if (j && j.ok && S.tg !== j.linked) { S.tg = j.linked; saveCache(); render(); } }).catch(() => {});
+        if (C.KEEPER) fetch(C.KEEPER + '/api/txs?owner=' + ALICE, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => { const mine = store.get('hearth.mytx', []); const seen = new Set<string>(); S.txs = [...((j && j.txs) || []), ...mine].filter((x: any) => x.hash && !seen.has(x.hash) && seen.add(x.hash)).sort((a: any, b: any) => b.t - a.t); render(); }).catch(() => { S.txs = store.get('hearth.mytx', []); });
         const z: any = parsePos(pos);
         S.payees = (pay ? pay.split(';') : []).map(r => { const [addr, label, st] = r.split('|'); const at = (store.get('hearth.at', {}))[addr] || null; return { id: addr, name: label || sh(addr), addr, at, st: addr === ALICE ? 'Accepted' : st[0].toUpperCase() + st.slice(1) }; });
         Object.assign(S, { st: z.st, res: z.res, ex: z.ex, exAt: z.exAt, cap: z.cap, guard: z.guard, mlock: z.mlock, stall: z.stall, exL: z.exL, exS: z.exS, orders: z.orders });
@@ -232,6 +234,7 @@
       }
       M.s = 1; rM();
       M.h = (r.data && (r.data.hash || r.data.txHash)) || '';
+      if (M.h) { const mine = store.get('hearth.mytx', []); mine.unshift({ t: Date.now(), kind: title, hash: M.h, note: 'Signed in your wallet' }); store.set('hearth.mytx', mine.slice(0, 30)); }
       M.s = 2; rM();
       if (C.KEEPER) setTimeout(() => fetch(C.KEEPER + '/api/notify?addr=' + ALICE, { mode: 'no-cors' }).catch(() => {}), 2500);
       if (done) done();

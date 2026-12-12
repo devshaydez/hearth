@@ -63,3 +63,15 @@ export async function unlinkOne(chatId: string, addr: string): Promise<void> {
 export async function isLinked(addr: string): Promise<boolean> {
   return Number(await redis(["SCARD", `hearth:addr:${addr}`])) > 0;
 }
+
+// Recent transactions the keeper sent, newest first. Public chain data, kept so
+// the app can show a proof list with hashes.
+export type TxRec = { t: number; kind: string; hash: string; owner: string; note: string };
+export async function pushTx(rec: TxRec): Promise<void> {
+  await redis(["LPUSH", "hearth:txs", JSON.stringify(rec)]);
+  await redis(["LTRIM", "hearth:txs", 0, 59]);
+}
+export async function listTxs(limit = 30): Promise<TxRec[]> {
+  const rows = (await redis(["LRANGE", "hearth:txs", 0, limit - 1])) as string[] | null;
+  return (rows ?? []).map((r) => JSON.parse(r) as TxRec);
+}

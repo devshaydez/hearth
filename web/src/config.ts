@@ -2,6 +2,7 @@
 // LIVE:true reads and writes the real chain (add ?demo to the address for the simulation).
 window.HEARTH_CONFIG={
   TG_BOT:'hearthalerts_bot',
+  VIDEO_ID:'', // YouTube video id for the demo, e.g. 'dQw4w9WgXcQ'
   LIVE:true,
   KEEPER_URL:'https://hearth-keeper-one.vercel.app',
   GITHUB:'https://github.com/devshaydez/hearth',

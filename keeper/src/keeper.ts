@@ -7,6 +7,7 @@ import { GnoJSONRPCProvider, GnoWallet } from "@gnolang/gno-js-client";
 import { TransactionEndpoint } from "@gnolang/tm2-js-client";
 import { hasClaimable, qevalString } from "./chain.js";
 import { sendMessage } from "./telegram.js";
+import { pushTx } from "./store.js";
 
 const RPC_URL = process.env.RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
 const VAULT_PATH =
@@ -87,6 +88,32 @@ export function describe(events: ChainEvent[]): string[] {
   return lines;
 }
 
+// The commit result carries the transaction hash; its shape varies by library
+// version, so look for a "hash" field and normalise it to base64.
+function hashOf(result: unknown): string {
+  let out = "";
+  const walk = (v: unknown, depth: number) => {
+    if (out || depth > 6 || v === null || typeof v !== "object") return;
+    const o = v as Record<string, unknown>;
+    const h = o.hash ?? o.txHash;
+    if (typeof h === "string" && h) { out = h; return; }
+    if (h && typeof h === "object") {
+      const bytes = Array.isArray(h) ? h : Object.values(h as object);
+      if (bytes.length && bytes.every((b) => typeof b === "number")) { out = Buffer.from(bytes as number[]).toString("base64"); return; }
+    }
+    for (const k of Object.keys(o)) walk(o[k], depth + 1);
+  };
+  walk(result, 0);
+  return out;
+}
+
+async function record(kind: string, owner: string, result: unknown, lines: string[]): Promise<void> {
+  if (lines.length === 0) return;
+  const hash = hashOf(result);
+  if (!hash) return;
+  try { await pushTx({ t: Date.now(), kind, hash, owner, note: lines.join(" ").slice(0, 160) }); } catch { /* proof list is best effort */ }
+}
+
 function extractEvents(result: unknown): ChainEvent[] {
   // The exact result shape varies by library version, so search defensively.
   const found: ChainEvent[] = [];
@@ -164,7 +191,10 @@ export async function runOnce(only?: string): Promise<string[]> {
   if (doHarvest) {
     try {
       // Harvest is global (no owner), so it only goes to the public feed.
-      lines.push(...describe(extractEvents(await call("Harvest", []))));
+      const res = await call("Harvest", []);
+      const l = describe(extractEvents(res));
+      lines.push(...l);
+      await record("Harvest", "", res, l);
     } catch (err) {
       lines.push(`Harvest failed: ${String(err).slice(0, 160)}`);
     }
@@ -175,8 +205,11 @@ export async function runOnce(only?: string): Promise<string[]> {
     : parseOwners(await provider.evaluateExpression(VAULT_PATH, "Owners()"));
   for (const owner of owners) {
     try {
-      const ev = extractEvents(await call("Tick", [owner]));
-      add(ownerOf(ev, owner), describe(ev));
+      const res = await call("Tick", [owner]);
+      const ev = extractEvents(res);
+      const l = describe(ev);
+      add(ownerOf(ev, owner), l);
+      await record("Tick", owner, res, l);
     } catch (err) {
       const msg = String(err);
       // Ticking twice inside the minimum interval is normal, not an error.

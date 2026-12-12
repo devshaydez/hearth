@@ -34193,6 +34193,39 @@ async function sendMessage(chatId, text) {
   }
 }
 
+// src/store.ts
+var URL_ = process.env.UPSTASH_REDIS_REST_URL ?? "";
+var TOKEN2 = process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
+async function redis(cmd) {
+  if (!URL_ || !TOKEN2) throw new Error("UPSTASH_REDIS_REST_URL/TOKEN not set");
+  const res = await fetch(URL_, {
+    method: "POST",
+    headers: { authorization: `Bearer ${TOKEN2}`, "content-type": "application/json" },
+    body: JSON.stringify(cmd)
+  });
+  if (!res.ok) throw new Error(`redis ${res.status}`);
+  const body = await res.json();
+  if (body.error) throw new Error(body.error);
+  return body.result;
+}
+async function chatsFor(addr) {
+  return await redis(["SMEMBERS", `hearth:addr:${addr}`]) ?? [];
+}
+async function cooldown(key, secs) {
+  return await redis(["SET", `hearth:cd:${key}`, "1", "NX", "EX", secs]) === "OK";
+}
+async function getSeen(owner) {
+  const v = await redis(["GET", `hearth:seen:${owner}`]);
+  return v === null ? null : Number(v);
+}
+async function setSeen(owner, at) {
+  await redis(["SET", `hearth:seen:${owner}`, String(at)]);
+}
+async function pushTx(rec) {
+  await redis(["LPUSH", "hearth:txs", JSON.stringify(rec)]);
+  await redis(["LTRIM", "hearth:txs", 0, 59]);
+}
+
 // src/keeper.ts
 var RPC_URL2 = process.env.RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
 var VAULT_PATH2 = process.env.VAULT_PATH ?? "gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault";
@@ -34255,6 +34288,37 @@ function describe(events) {
   }
   return lines;
 }
+function hashOf(result) {
+  let out = "";
+  const walk = (v, depth) => {
+    if (out || depth > 6 || v === null || typeof v !== "object") return;
+    const o = v;
+    const h = o.hash ?? o.txHash;
+    if (typeof h === "string" && h) {
+      out = h;
+      return;
+    }
+    if (h && typeof h === "object") {
+      const bytes = Array.isArray(h) ? h : Object.values(h);
+      if (bytes.length && bytes.every((b) => typeof b === "number")) {
+        out = Buffer.from(bytes).toString("base64");
+        return;
+      }
+    }
+    for (const k of Object.keys(o)) walk(o[k], depth + 1);
+  };
+  walk(result, 0);
+  return out;
+}
+async function record(kind, owner, result, lines) {
+  if (lines.length === 0) return;
+  const hash = hashOf(result);
+  if (!hash) return;
+  try {
+    await pushTx({ t: Date.now(), kind, hash, owner, note: lines.join(" ").slice(0, 160) });
+  } catch {
+  }
+}
 function extractEvents(result) {
   const found = [];
   const walk = (v, depth) => {
@@ -34314,7 +34378,10 @@ async function runOnce(only) {
   }
   if (doHarvest) {
     try {
-      lines.push(...describe(extractEvents(await call("Harvest", []))));
+      const res = await call("Harvest", []);
+      const l = describe(extractEvents(res));
+      lines.push(...l);
+      await record("Harvest", "", res, l);
     } catch (err) {
       lines.push(`Harvest failed: ${String(err).slice(0, 160)}`);
     }
@@ -34322,8 +34389,11 @@ async function runOnce(only) {
   const owners = only ? [only] : parseOwners(await provider.evaluateExpression(VAULT_PATH2, "Owners()"));
   for (const owner of owners) {
     try {
-      const ev = extractEvents(await call("Tick", [owner]));
-      add2(ownerOf(ev, owner), describe(ev));
+      const res = await call("Tick", [owner]);
+      const ev = extractEvents(res);
+      const l = describe(ev);
+      add2(ownerOf(ev, owner), l);
+      await record("Tick", owner, res, l);
     } catch (err) {
       const msg = String(err);
       if (msg.includes("ticked too recently")) {
@@ -34358,35 +34428,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.error(err);
     process.exit(1);
   });
-}
-
-// src/store.ts
-var URL_ = process.env.UPSTASH_REDIS_REST_URL ?? "";
-var TOKEN2 = process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
-async function redis(cmd) {
-  if (!URL_ || !TOKEN2) throw new Error("UPSTASH_REDIS_REST_URL/TOKEN not set");
-  const res = await fetch(URL_, {
-    method: "POST",
-    headers: { authorization: `Bearer ${TOKEN2}`, "content-type": "application/json" },
-    body: JSON.stringify(cmd)
-  });
-  if (!res.ok) throw new Error(`redis ${res.status}`);
-  const body = await res.json();
-  if (body.error) throw new Error(body.error);
-  return body.result;
-}
-async function chatsFor(addr) {
-  return await redis(["SMEMBERS", `hearth:addr:${addr}`]) ?? [];
-}
-async function cooldown(key, secs) {
-  return await redis(["SET", `hearth:cd:${key}`, "1", "NX", "EX", secs]) === "OK";
-}
-async function getSeen(owner) {
-  const v = await redis(["GET", `hearth:seen:${owner}`]);
-  return v === null ? null : Number(v);
-}
-async function setSeen(owner, at) {
-  await redis(["SET", `hearth:seen:${owner}`, String(at)]);
 }
 
 // src/alerts.ts
