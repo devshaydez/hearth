@@ -122,7 +122,7 @@
     loading = 1; loadingSince = Date.now();
     try {
       const jobs: any[] = [qstr(C.VAULT, 'Info()')];
-      if (S.w) jobs.push(qstr(C.VAULT, `Position("${ALICE}")`), qstr(C.PAYEES, `List("${ALICE}")`), qstr(C.VAULT, `Feed("${ALICE}", 100)`), qint(C.GNS_PKG, `BalanceOf("${ALICE}")`).catch(() => null));
+      if (S.w) jobs.push(qstr(C.VAULT, `Position("${ALICE}")`), qstr(C.PAYEES, `List("${ALICE}")`).catch(() => null), qstr(C.VAULT, `Feed("${ALICE}", 100)`).catch(() => null), qint(C.GNS_PKG, `BalanceOf("${ALICE}")`).catch(() => null));
       const [info, pos, pay, feed, bal] = await Promise.all(jobs);
       const i = info.split('|');
       S.vTot = +i[0] / U; S.pay = +i[3]; S.last = (+i[4] || 0) * 1000; S.live = (+i[5] || 604800) / 86400; S.halt = i[6] === '1'; S.auditOK = i[7] === '1'; S.down = 0;
@@ -130,12 +130,12 @@
         if (C.KEEPER) fetch(C.KEEPER + '/api/status?addr=' + ALICE, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => { if (j && j.ok && S.tg !== j.linked) { S.tg = j.linked; saveCache(); render(); } }).catch(() => {});
         if (C.KEEPER) fetch(C.KEEPER + '/api/txs?owner=' + ALICE, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => { const mine = store.get('hearth.mytx', []); const seen = new Set<string>(); S.txs = [...((j && j.txs) || []), ...mine].filter((x: any) => x.hash && !seen.has(x.hash) && seen.add(x.hash)).sort((a: any, b: any) => b.t - a.t); render(); }).catch(() => { S.txs = store.get('hearth.mytx', []); });
         const z: any = parsePos(pos);
-        S.payees = (pay ? pay.split(';') : []).map(r => { const [addr, label, st] = r.split('|'); const at = (store.get('hearth.at', {}))[addr] || null; return { id: addr, name: label || sh(addr), addr, at, st: addr === ALICE ? 'Accepted' : st[0].toUpperCase() + st.slice(1) }; });
+        if (pay !== null) S.payees = (pay ? pay.split(';') : []).map(r => { const [addr, label, st] = r.split('|'); const at = (store.get('hearth.at', {}))[addr] || null; return { id: addr, name: label || sh(addr), addr, at, st: addr === ALICE ? 'Accepted' : st[0].toUpperCase() + st.slice(1) }; });
         Object.assign(S, { st: z.st, res: z.res, ex: z.ex, exAt: z.exAt, cap: z.cap, guard: z.guard, mlock: z.mlock, stall: z.stall, exL: z.exL, exS: z.exS, orders: z.orders });
         S.lastY = z.lastY || now();
         S.yl = z.yl; S.tot = { dep: z.st + z.res + z.ex, wd: 0, earned: z.earned, paid: 0, cp: z.cap };
         if (bal !== null && bal !== undefined) S.bal = bal / U;
-        S.feed = buildFeed(feed);
+        if (feed !== null) S.feed = buildFeed(feed);
         const by = {};
         S.feed.filter(f => f.type === 'Harvested').slice().reverse().forEach(f => { const k = f.txt.match(/Harvested [\d.,]+ (\w+)/); const v = parseFloat(String(f.amt).replace(/,/g, '')); if (!k) return; (by[f.t] = by[f.t] || { GNS: 0, wugnot: 0, tUSD: 0 })[k[1]] = v; });
         S.ticks = Object.keys(by).sort().map(k => by[k]).slice(-24);
@@ -147,6 +147,8 @@
     } catch (e) {
       S.down = 1;
       console.warn('Hearth: chain read failed', e);
+      // Reads fail now and then (a slow node). Try again shortly instead of staying down.
+      setTimeout(() => { loading = 0; load(); }, 5000);
     }
     S.ld = 0;
     loading = 0;
