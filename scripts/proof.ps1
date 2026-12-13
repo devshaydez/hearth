@@ -5,7 +5,7 @@
 #
 # Takes about five minutes (it waits for orders to fall due). It uses small
 # amounts, pays only your own address, and cancels the test orders at the end.
-# Your key password is read once, held in memory for this run and never written.
+# gnokey asks for your key password on each step; nothing is stored.
 
 param(
     [string]$Key = "burner-gno",
@@ -18,8 +18,6 @@ param(
 $Vault = "gno.land/r/$Addr/hearth_vault2"
 $Gns = "gno.land/r/gnoswap/gns.GNS"
 $Log = Join-Path $PSScriptRoot "..\docs\PROOF-LOG.md"
-$sec = Read-Host "Password for key $Key" -AsSecureString
-$pw = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
 
 if (-not (Test-Path $Log)) {
     "# Proof log`n`nEvery row is a real transaction on Onyx (chain onyx-1), sent by scripts/proof.ps1.`n`n| Time (UTC) | Scenario | Result | Transaction hash |`n| --- | --- | --- | --- |" | Set-Content $Log
@@ -28,8 +26,14 @@ if (-not (Test-Path $Log)) {
 function Step([string]$Label, [string]$Func, [string[]]$FnArgs, [bool]$ExpectReject = $false) {
     $cmd = @("maketx", "call", "-pkgpath", $Vault, "-func", $Func)
     foreach ($a in $FnArgs) { $cmd += @("-args", $a) }
-    $cmd += @("-gas-fee", "1000000ugnot", "-gas-wanted", "200000000", "-broadcast", "-chainid", $ChainId, "-remote", $Remote, "-insecure-password-stdin", $Key)
-    $out = (($pw | & gnokey @cmd 2>&1 | ForEach-Object { "$_" }) -join "`n")
+    $cmd += @("-gas-fee", "1000000ugnot", "-gas-wanted", "200000000", "-broadcast", "-chainid", $ChainId, "-remote", $Remote, $Key)
+    $out = ""
+    for ($try = 1; $try -le 3; $try++) {
+        $out = ((& gnokey @cmd 2>&1 | ForEach-Object { Write-Host "$_" -ForegroundColor DarkGray; "$_" }) -join "`n")
+        if ($out -notmatch "no such host|deadline exceeded|timed out|connection reset") { break }
+        Write-Host "    network hiccup, retrying..." -ForegroundColor DarkYellow
+        Start-Sleep -Seconds 5
+    }
     $time = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss")
     $hash = ""
     if ($out -match "TX HASH:\s*(\S+)") { $hash = $Matches[1] }
@@ -72,4 +76,3 @@ if ($a) {
 if ($b) { Step "Cancel order $b" "CancelOrder" @($b) | Out-Null }
 
 Write-Host "`nDone. Open docs\PROOF-LOG.md and send it to me."
-$pw = $null
