@@ -28,20 +28,21 @@ if (-not (Test-Path $Log)) {
 function Step([string]$Label, [string]$Func, [string[]]$FnArgs, [bool]$ExpectReject = $false) {
     $cmd = @("maketx", "call", "-pkgpath", $Vault, "-func", $Func)
     foreach ($a in $FnArgs) { $cmd += @("-args", $a) }
-    $cmd += @("-gas-fee", "250000ugnot", "-gas-wanted", "200000000", "-broadcast", "-chainid", $ChainId, "-remote", $Remote, "-insecure-password-stdin", $Key)
-    $out = ($pw | & gnokey @cmd 2>&1) | Out-String
+    $cmd += @("-gas-fee", "1000000ugnot", "-gas-wanted", "200000000", "-broadcast", "-chainid", $ChainId, "-remote", $Remote, "-insecure-password-stdin", $Key)
+    $out = (($pw | & gnokey @cmd 2>&1 | ForEach-Object { "$_" }) -join "`n")
     $time = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss")
     $hash = ""
     if ($out -match "TX HASH:\s*(\S+)") { $hash = $Matches[1] }
     $ok = $out -match "OK!"
     if ($ok) { $res = "Accepted" } else {
-        $line = ($out -split "`n" | Where-Object { $_ -match "panic|error|Error|Data:" } | Select-Object -First 1)
+        $line = ($out -split "`n" | Where-Object { $_ -match "panic|rror|Data:|unable|invalid|insufficient" -and $_ -notmatch "FullyQualifiedErrorId|CategoryInfo" } | Select-Object -First 1)
         if (-not $line) { $line = "rejected" }
         $res = "Rejected: " + $line.Trim().Substring(0, [Math]::Min(110, $line.Trim().Length))
     }
     $tag = if ($ExpectReject) { "$Label (expected to be blocked)" } else { $Label }
     "| $time | $tag | $res | $hash |" | Add-Content $Log
     Write-Host ("{0,-52} {1}" -f $Label, $res)
+    if (-not $ok -and -not $ExpectReject) { Write-Host ("    full reply: " + (($out -split "`n" | Select-Object -First 6) -join " | ")) -ForegroundColor DarkYellow }
     $id = $null
     if ($out -match "\((\d+) int\)") { $id = $Matches[1] }
     return $id
