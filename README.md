@@ -101,7 +101,7 @@ The contract also refuses what it should. These calls were checked by the chain 
 | A percent order above 100% | `percent above 100%` |
 | A second payout run within 30 seconds | `ticked too recently` |
 
-Earlier proof: the vault staked real GNS with GnoSwap's governance staker, harvested protocol fees on Dec 11 and paid them to a payee through a standing order, with the payment in the activity log and a passing on-chain audit. The scripted run is in [scripts/proof.ps1](scripts/proof.ps1) and its output in [docs/PROOF-LOG.md](docs/PROOF-LOG.md).
+Earlier proof: the vault staked real GNS with GnoSwap's governance staker, harvested protocol fees on Dec 11 and paid them to a payee through a standing order, with the payment in the activity log and a passing on-chain audit. The scenarios above were run by [scripts/proof.ps1](scripts/proof.ps1), which anyone can rerun against the live vault.
 
 Verify it yourself, no wallet needed:
 
