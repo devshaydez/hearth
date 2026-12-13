@@ -255,7 +255,11 @@
       M.s = 2; rM();
       if (C.KEEPER) setTimeout(() => fetch(C.KEEPER + '/api/notify?addr=' + ALICE, { mode: 'no-cors' }).catch(() => {}), 2500);
       if (done) done();
-      await load();
+      // A poll may already be reading; force a fresh read now and again shortly,
+      // because the chain can take a moment to show the new state.
+      loading = 0; await load();
+      setTimeout(() => { loading = 0; load(); }, 4000);
+      setTimeout(() => { loading = 0; load(); }, 10000);
     } catch (e) {
       M.s = 4; M.msg = 'Failed: ' + String((e && e.message) || e).slice(0, 160); rM();
     }
