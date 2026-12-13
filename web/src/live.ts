@@ -193,6 +193,21 @@
       checkInvite();
     } catch (e) { M = null; rM(); toast(String(e.message || e)); }
   }
+  // If the person switched account inside Adena, follow it: show that wallet's data.
+  async function syncAccount() {
+    if (!S.w || !adena()) return;
+    const before = ALICE;
+    await refreshAccount();
+    if (ALICE !== before) {
+      Object.assign(S, { st: 0, res: 0, ex: 0, cap: 0, guard: 0, payees: [], orders: [], feed: [], txs: [], tg: false });
+      store.set(CK, null); S.ld = 1; render(); load();
+    }
+  }
+  window.addEventListener('focus', () => { syncAccount(); });
+  window.addEventListener('hashchange', () => {
+    const m = location.hash.match(/^#accept=(g1[0-9a-z]{38})$/);
+    if (m && S.w) { history.replaceState(null, '', location.pathname + '#position'); openInvite(m[1]); }
+  });
   async function refreshAccount() {
     if (!S.w || !adena()) return;
     try { applyAccount(await account()); } catch (e) {}
@@ -311,7 +326,13 @@
   // A payee opens the link, connects their own wallet and answers here.
   async function openInvite(owner) {
     try {
-      const rows = (await qstr(C.PAYEES, `List("${owner}")`)).split(';').filter(Boolean).map(r => r.split('|'));
+      await syncAccount();
+      let raw: string | null = null;
+      for (let t = 0; t < 3 && raw === null; t++) {
+        try { raw = await qstr(C.PAYEES, `List("${owner}")`); } catch (e) { if (t < 2) await new Promise(r => setTimeout(r, 1500)); }
+      }
+      if (raw === null) { toast('Could not read this request right now. Check your connection and open the link again.'); return; }
+      const rows = raw.split(';').filter(Boolean).map(r => r.split('|'));
       const mine = rows.find(r => r[0] === ALICE);
       if (!mine) { toast('This request is not for the wallet you connected.'); return; }
       if (mine[2] === 'accepted') { toast('You already accepted this request.'); return; }
