@@ -16,8 +16,15 @@ param(
     [string]$ChainId = "onyx-1",
     [string]$GasWanted = "200000000",
     [string]$Only = "",
-    [switch]$V2
+    [switch]$V2,
+    [switch]$Mainnet,   # deploy the full current set to gnoland-1
+    [switch]$Estimate   # simulate only: show gas and storage cost, send nothing
 )
+
+if ($Mainnet) {
+    $Remote = "https://rpc.gno.land:443"
+    $ChainId = "gnoland-1"
+}
 
 # Version 2 (pause, resume, edit, move reserve, activity log, usernames). The
 # packages and the guard from version 1 are reused. Run with -V2.
@@ -35,7 +42,20 @@ $stepsV2 = @(
     @{ Name = "hearth_status2"; Path = "gno.land/r/$Addr/hearth_status2"; Dir = "r/hearth_status2" },
     @{ Name = "hearth_names";   Path = "gno.land/r/$Addr/hearth_names";   Dir = "r/hearth_names" }
 )
-$steps = if ($V2) { $stepsV2 } else { $v1 }
+# Mainnet has nothing deployed yet, so it gets everything the current version
+# needs, in dependency order.
+$stepsMain = @(
+    @{ Name = "hearthacct";      Path = "gno.land/p/$Addr/hearthacct";      Dir = "p/hearthacct" },
+    @{ Name = "hearthrules";     Path = "gno.land/p/$Addr/hearthrules";     Dir = "p/hearthrules" },
+    @{ Name = "hearth_guard";    Path = "gno.land/r/$Addr/hearth_guard";    Dir = "r/hearth_guard" },
+    @{ Name = "hearth_payees2";  Path = "gno.land/r/$Addr/hearth_payees2";  Dir = "r/hearth_payees2" },
+    @{ Name = "hearth_vault2";   Path = "gno.land/r/$Addr/hearth_vault2";   Dir = "r/hearth_vault2" },
+    @{ Name = "hearth_status2";  Path = "gno.land/r/$Addr/hearth_status2";  Dir = "r/hearth_status2" },
+    @{ Name = "hearth_names";    Path = "gno.land/r/$Addr/hearth_names";    Dir = "r/hearth_names" }
+)
+$steps = if ($Mainnet) { $stepsMain } elseif ($V2) { $stepsV2 } else { $v1 }
+$extra = @()
+if ($Estimate) { $extra = @("-simulate", "only") } else { $extra = @("-broadcast") }
 
 foreach ($s in $steps) {
     if ($Only -ne "" -and $s.Name -ne $Only) { continue }
@@ -46,7 +66,7 @@ foreach ($s in $steps) {
         -pkgdir $s.Dir `
         -gas-fee "1000000ugnot" `
         -gas-wanted $GasWanted `
-        -broadcast `
+        @extra `
         -chainid $ChainId `
         -remote $Remote `
         $Key
