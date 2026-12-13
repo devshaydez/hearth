@@ -76,7 +76,32 @@ Deployer `g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax`
 
 Vault address `g13p5u78lrgu09m9g5p66rhv0r3y2skar63nhpc9`. Transaction hashes and measured gas are in [DEPLOYMENTS.md](DEPLOYMENTS.md).
 
-**Proof it runs.** The vault holds a live stake in GnoSwap's governance staker. It has harvested real protocol fees from GnoSwap and paid them out through a standing order, with the payment and the on-chain activity log visible in the app. The audit passes on every run.
+## On-chain proof
+
+Every row is a real transaction on Onyx (`onyx-1`), sent on 2026-12-13 to the live vault. Each hash can be looked up on any Gno node or explorer.
+
+| Scenario | What the chain recorded | Block | Transaction hash |
+| --- | --- | --- | --- |
+| Harvest GnoSwap fees | Collected 0.05001 GNS and wugnot from the governance staker and credited it to the vault ledger | 1838038 | `QDImyjZxbHi9tK35Dv/nrYR4A7+/qzeu3YaTkhbxYhE=` |
+| Add a fixed order | `OrderAdded`, order 2 | 1838041 | `3fRiu0WYOygvB6czeE64Q+23QYT/SY/4hGRlGWFjoc0=` |
+| Add a percent-of-yield order | `OrderAdded`, order 3 | 1838043 | `fqht0K2Sf2OHn0Ckier+P+smMaHPz6+tau+bLJdFceI=` |
+| Run payouts: paid | 0.05001 GNS moved from the vault to the payee. `OrderPartial`: paid 50010, 79985 carried as arrears | 1838084 | `6BfnKjF36M/Ra+hGQW6KI12pCVAUQskGDaf6/PUOTLI=` |
+| Run payouts: no yield available | `OrderFailed` with reason `INSUFFICIENT_YIELD` for orders 2 and 3. Nothing leaves the vault | 1838084 | `6BfnKjF36M/Ra+hGQW6KI12pCVAUQskGDaf6/PUOTLI=` |
+| Pause an order | `OrderPaused`, order 2 | 1838088 | `jWm6tT4chpliN1jkTQhP2z4YFCfGo0g83bGAF7aFsDU=` |
+| Run payouts with an order paused | Order 2 is skipped. Only orders 1 and 3 are processed | 1838141 | `9w3KkJn5VVyOyLPPKfWyP7FMIbHPrYq7tftLVYCJ5RY=` |
+| Resume an order | `OrderResumed`, order 2 | 1838143 | `oDN1H6MHVj/paGkIVOJo/Ro4ktzZRyt9dAd+cJ0GBcg=` |
+| Cancel an order | `OrderCancelled`, order 2 | 1838145 | `RBgNrItayc8ZU1OuKwXvXFnMEDH2v8+atBt9VO2n1X4=` |
+| Cancel an order | `OrderCancelled`, order 3 | 1838148 | `Q/f+EWmRXUz/4IVH8eAFYaEWWhVte1yRhE9F8qI9pYw=` |
+
+The contract also refuses what it should. These calls were checked by the chain and turned away with the contract's own message, so nothing was recorded and no hash exists:
+
+| Attempt | Contract reply |
+| --- | --- |
+| An order to a payee who has not accepted | `payee has not accepted` |
+| A percent order above 100% | `percent above 100%` |
+| A second payout run within 30 seconds | `ticked too recently` |
+
+Earlier proof: the vault staked real GNS with GnoSwap's governance staker, harvested protocol fees on Dec 11 and paid them to a payee through a standing order, with the payment in the activity log and a passing on-chain audit. The scripted run is in [scripts/proof.ps1](scripts/proof.ps1) and its output in [docs/PROOF-LOG.md](docs/PROOF-LOG.md).
 
 Verify it yourself, no wallet needed:
 

@@ -20,14 +20,15 @@ Vault address: `g13p5u78lrgu09m9g5p66rhv0r3y2skar63nhpc9`
 
 ## Measured gas
 
-| Action | Gas |
+| Action | Gas used |
 | --- | --- |
 | Approve GNS | 8.5M |
 | Deposit (stake + reserve) | 71.7M |
-| Set mandate | about 4M |
-| Add order | about 4.5M |
-| Harvest, nothing to claim | 45.5M |
-| Tick | about 21M |
+| Harvest, fees collected (GNS and wugnot) | 116.6M |
+| Harvest, nothing new | 42.7M |
+| Tick, three orders processed | 37.4M |
+| Add order | 7.7M to 8.0M |
+| Pause, resume or cancel an order | 8.3M to 9.1M |
 
 The first deposit into the v2 vault: tx `DMmZg8TYOemV4bNkANn5rBVnptdM/xY83LQ0IDxDyCE=` (6 GNS, 1 GNS kept as reserve).
 
