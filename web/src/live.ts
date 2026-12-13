@@ -235,7 +235,7 @@
   }
 
   // One transaction, one or more messages, signed in Adena.
-  async function send(title, calls, done?) {
+  async function send(title, calls, done?, after?) {
     TM.forEach(clearTimeout);
     M = { k: 'tx', title, s: 0 }; rM();
     try {
@@ -260,6 +260,7 @@
       loading = 0; await load();
       setTimeout(() => { loading = 0; load(); }, 4000);
       setTimeout(() => { loading = 0; load(); }, 10000);
+      if (after) setTimeout(after, 5000);
     } catch (e) {
       M.s = 4; M.msg = 'Failed: ' + String((e && e.message) || e).slice(0, 160); rM();
     }
@@ -359,7 +360,14 @@
       if (!(l >= 1 && s >= 1)) return;
       send('Save mandate', [v('SetMandate', [Math.round(l * 86400), S.exL, Math.round(s * 3600), S.exS])]);
     },
-    run() { if (need()) return; send('Run the vault', [v('Harvest', []), v('Tick', [ALICE])]); },
+    run() {
+      if (need()) return;
+      const before = (S.feed || []).length;
+      send('Run the vault', [v('Harvest', []), v('Tick', [ALICE])], null, () => {
+        const n = (S.feed || []).length - before;
+        toast(n > 0 ? 'Run finished. ' + n + ' new ' + (n === 1 ? 'entry' : 'entries') + ' in Activity.' : 'Run finished. Nothing was due and no new yield had arrived, so there was nothing to record yet.');
+      });
+    },
     chk() { S.chk = 1; render(); load().then(() => { S.chk = 2; S.chkT = now(); render(); }); },
     pacc(x) {
       const p = S.payees.find(q => q.id == M.id), yes = x === '1';
