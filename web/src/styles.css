@@ -1,3 +1,7 @@
+@font-face{font-family:'Pixelify Sans';font-weight:600;font-style:normal;font-display:swap;src:url(assets/fonts/pixelify-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-weight:400;font-style:normal;font-display:swap;src:url(assets/fonts/hanken-grotesk-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-weight:600;font-style:normal;font-display:swap;src:url(assets/fonts/hanken-grotesk-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-weight:700;font-style:normal;font-display:swap;src:url(assets/fonts/hanken-grotesk-latin-700-normal.woff2) format('woff2')}
 *{box-sizing:border-box}
 :root{--bg:#F7F6F4;--ink:#1B1714;--mute:#5C544D;--em:#F28A4B;--et:#A8410B;--glass:rgba(255,255,255,.72);--gb:#fff;--line:#E4DED7;--bd:#8E877F;--chip:#fff;--okb:#E4EEF9;--okf:#1D5FA8;--wab:#FBEFD0;--waf:#7A4F00;--cpb:#F6E4EE;--cpf:#8A2D5B;--dk:#1B1714;--sh:0 20px 50px rgba(27,23,20,.07);--tint:rgba(255,236,220,.6);--a1:rgba(255,255,255,.95);--a2:rgba(220,228,236,.6);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151210;--ink:#F4EFE9;--mute:#B5ACA2;--et:#FFB27F;--glass:rgba(255,255,255,.07);--gb:rgba(255,255,255,.12);--line:#2E2925;--bd:#7A726B;--chip:#26211E;--okb:#16314D;--okf:#9CC4F2;--wab:#3D2F0E;--waf:#F0CE82;--cpb:#3E1B30;--cpf:#F0B6D3;--dk:#0B0908;--sh:0 20px 50px rgba(0,0,0,.4);--tint:rgba(242,138,75,.12);--a1:rgba(255,255,255,.2);--a2:rgba(130,140,155,.22)}}
@@ -172,3 +176,13 @@ select.in option{background:var(--bg);color:var(--ink)}
 .dpv:hover{transform:translateY(-2px)}
 .dlk{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:10px 14px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;border-radius:12px}.dlk:hover{background:var(--glass);color:var(--ink)}
 @media(max-width:860px){.dx{flex-direction:column;gap:20px;padding:8px 20px 80px}.dside{position:static;width:100%;max-height:none}.dside a.dl2{display:inline-block}.dlk{display:none}.dbody{font-size:16px}.dsteps li{grid-template-columns:36px 1fr}.dsteps li::before{width:36px;height:36px;font-size:17px}}
+
+/* Landing additions */
+.hstrip{margin-top:150px;padding:0 48px;display:flex;flex-direction:column;align-items:center;gap:26px}
+.hcta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}.btn.big{min-height:54px;padding:14px 28px;font-size:16px;border-radius:16px}
+.bui{display:flex;gap:10px 22px;flex-wrap:wrap;justify-content:center;align-items:center;color:var(--mute);font-size:14px}.bui b{color:var(--ink);font-size:16px;letter-spacing:.02em}.bui span{text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:700}
+.pvt{display:inline-flex;gap:4px;padding:5px;background:var(--dk);border-radius:18px;margin-bottom:18px;flex-wrap:wrap}.pvt button{border:0;background:none;color:#fff;padding:10px 18px;border-radius:13px;font-weight:600;font-size:14px;min-height:44px}.pvt button.on{background:var(--em);color:#1B1714}
+.pvf{border-radius:22px;overflow:hidden;box-shadow:var(--sh),0 0 0 1px var(--line);background:var(--bg)}.pvb{display:flex;gap:7px;padding:12px 16px;background:var(--glass);border-bottom:1px solid var(--line)}.pvb i{width:11px;height:11px;border-radius:50%;background:var(--line)}.pvf img{display:block;width:100%;height:auto}
+.ft2{padding:96px 48px 56px;margin-top:40px;border-top:1px solid var(--line)}.fg{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:32px}.fg a{display:block;padding:6px 0;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.fg a:hover{color:var(--et)}.fg .cap{margin-bottom:8px}
+.fb{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}.fv{word-break:break-all}
+@media(max-width:860px){.hstrip{margin-top:28px;padding:0 20px}.ft2{padding:64px 20px 40px}.fg{grid-template-columns:1fr 1fr}.fg>div:first-child{grid-column:1/-1}}
