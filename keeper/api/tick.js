@@ -34194,6 +34194,8 @@ async function sendMessage(chatId, text) {
 }
 
 // src/store.ts
+var NET_TAG = process.env.NET_TAG ?? "";
+var TAG = NET_TAG ? `${NET_TAG}:` : "";
 var URL_ = process.env.UPSTASH_REDIS_REST_URL ?? "";
 var TOKEN2 = process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
 async function redis(cmd) {
@@ -34212,18 +34214,18 @@ async function chatsFor(addr) {
   return await redis(["SMEMBERS", `hearth:addr:${addr}`]) ?? [];
 }
 async function cooldown(key, secs) {
-  return await redis(["SET", `hearth:cd:${key}`, "1", "NX", "EX", secs]) === "OK";
+  return await redis(["SET", `hearth:${TAG}cd:${key}`, "1", "NX", "EX", secs]) === "OK";
 }
 async function getSeen(owner) {
-  const v = await redis(["GET", `hearth:seen:${owner}`]);
+  const v = await redis(["GET", `hearth:${TAG}seen:${owner}`]);
   return v === null ? null : Number(v);
 }
 async function setSeen(owner, at) {
-  await redis(["SET", `hearth:seen:${owner}`, String(at)]);
+  await redis(["SET", `hearth:${TAG}seen:${owner}`, String(at)]);
 }
 async function pushTx(rec) {
-  await redis(["LPUSH", "hearth:txs", JSON.stringify(rec)]);
-  await redis(["LTRIM", "hearth:txs", 0, 59]);
+  await redis(["LPUSH", `hearth:${TAG}txs`, JSON.stringify(rec)]);
+  await redis(["LTRIM", `hearth:${TAG}txs`, 0, 59]);
 }
 
 // src/keeper.ts
@@ -34469,7 +34471,7 @@ async function alertOwner(owner) {
     const text = alertText(e);
     if (!text) continue;
     if (e.kind === "Failed" && !await cooldown(`fail:${owner}:${e.id}`, 6 * 3600)) continue;
-    for (const chat of chats) await sendMessage(chat, `Hearth
+    for (const chat of chats) await sendMessage(chat, `Hearth${NET_TAG ? " (mainnet)" : ""}
 ${text}`);
     sent++;
   }

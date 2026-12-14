@@ -2,7 +2,7 @@
 // started the run. That way a payout started from the app, the keeper or
 // anyone else is announced exactly once, to the chats linked to that owner.
 import { qevalString } from "./chain.js";
-import { chatsFor, cooldown, getSeen, setSeen } from "./store.js";
+import { NET_TAG, chatsFor, cooldown, getSeen, setSeen } from "./store.js";
 import { sendMessage } from "./telegram.js";
 
 const sym = (tok: string) => tok.split(".").pop() ?? tok;
@@ -58,7 +58,7 @@ export async function alertOwner(owner: string): Promise<number> {
     if (!text) continue;
     // A failed order repeats every period; tell the owner once per few hours.
     if (e.kind === "Failed" && !(await cooldown(`fail:${owner}:${e.id}`, 6 * 3600))) continue;
-    for (const chat of chats) await sendMessage(chat, `Hearth\n${text}`);
+    for (const chat of chats) await sendMessage(chat, `Hearth${NET_TAG ? " (mainnet)" : ""}\n${text}`);
     sent++;
   }
   if (entries.length > 0) await setSeen(owner, Math.max(cursor, ...entries.map((e) => e.at)));
