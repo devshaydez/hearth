@@ -16,6 +16,7 @@ param(
     [string]$ChainId = "onyx-1",
     [string]$GasWanted = "200000000",
     [string]$Only = "",
+    [string]$GasFee = "250000ugnot",  # was 1 GNOT per transaction; 200M gas needs about 0.2 GNOT
     [switch]$V2,
     [switch]$Mainnet,   # deploy the full current set to gnoland-1
     [switch]$Estimate   # simulate only: show gas and storage cost, send nothing
@@ -64,7 +65,7 @@ foreach ($s in $steps) {
     gnokey maketx addpkg `
         -pkgpath $s.Path `
         -pkgdir $s.Dir `
-        -gas-fee "1000000ugnot" `
+        -gas-fee $GasFee `
         -gas-wanted $GasWanted `
         @extra `
         -chainid $ChainId `

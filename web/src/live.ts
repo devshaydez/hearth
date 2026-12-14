@@ -8,6 +8,10 @@
   const CF = window.HEARTH_CONFIG || {};
   const C = {
     RPC: CF.RPC || 'https://rpc.onyx.testnets.gno.land:443',
+    NET: CF.NET || 'testnet',
+    CHAIN_NAME: CF.CHAIN_NAME || 'Gno.land Onyx',
+    INDEXER: CF.INDEXER || '',
+    KQ: CF.KEEPER_NET ? '&net=' + CF.KEEPER_NET : '',
     CHAIN: CF.CHAIN || 'onyx-1',
     VAULT: CF.VAULT_PATH,
     VAULT_ADDR: CF.VAULT_ADDR,
@@ -41,11 +45,11 @@
   check = () => { const ok = !!S.auditOK; return [['All GNS accounted for', ok], ['No one is credited more yield than was earned', ok], ['Yield-only orders never touched the deposit', ok]]; };
 
   // ---------- remember the session so a refresh feels instant ----------
-  const CK = 'hearth.cache';
+  const CK = 'hearth.cache.' + C.NET;
   const KEYS = ['st', 'res', 'ex', 'exAt', 'cap', 'guard', 'mlock', 'stall', 'exL', 'exS', 'orders', 'payees', 'feed', 'ticks', 'tot', 'yl', 'bal', 'lastY', 'tg', 'vTot', 'pay', 'last', 'live'];
   const saveCache = () => { const s = {}; KEYS.forEach(k => { s[k] = S[k]; }); store.set(CK, { addr: ALICE, gnot: S.gnot ? 1 : 0, s }); };
   { const c = store.get(CK, null);
-    if (store.get('hearth.conn', 0) && c && c.addr && c.s) { ALICE = c.addr; Object.assign(S, c.s); S.w = 1; S.net = 1; S.gnot = c.gnot !== 0; S.ld = 0; render(); } }
+    if (store.get('hearth.conn.' + C.NET, 0) && c && c.addr && c.s) { ALICE = c.addr; Object.assign(S, c.s); S.w = 1; S.net = 1; S.gnot = c.gnot !== 0; S.ld = 0; render(); } }
 
   // ---------- reads (plain JSON-RPC, no library, no key) ----------
   async function qraw(pkg, expr) {
@@ -128,8 +132,8 @@
       const i = info.split('|');
       S.vTot = +i[0] / U; S.pay = +i[3]; S.last = (+i[4] || 0) * 1000; S.live = (+i[5] || 604800) / 86400; S.halt = i[6] === '1'; S.auditOK = i[7] === '1'; S.down = 0;
       if (S.w) {
-        if (C.KEEPER) fetch(C.KEEPER + '/api/status?addr=' + ALICE, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => { if (j && j.ok && S.tg !== j.linked) { S.tg = j.linked; saveCache(); render(); } }).catch(() => {});
-        if (C.KEEPER) fetch(C.KEEPER + '/api/txs?owner=' + ALICE, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => { const mine = store.get('hearth.mytx', []); const seen = new Set<string>(); S.txs = [...((j && j.txs) || []), ...mine].filter((x: any) => x.hash && !seen.has(x.hash) && seen.add(x.hash)).sort((a: any, b: any) => b.t - a.t); render(); }).catch(() => { S.txs = store.get('hearth.mytx', []); });
+        if (C.KEEPER) fetch(C.KEEPER + '/api/status?addr=' + ALICE + C.KQ, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => { if (j && j.ok && S.tg !== j.linked) { S.tg = j.linked; saveCache(); render(); } }).catch(() => {});
+        if (C.KEEPER) fetch(C.KEEPER + '/api/txs?owner=' + ALICE + C.KQ, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => { const mine = store.get('hearth.mytx.' + C.NET, []); const seen = new Set<string>(); S.txs = [...((j && j.txs) || []), ...mine].filter((x: any) => x.hash && !seen.has(x.hash) && seen.add(x.hash)).sort((a: any, b: any) => b.t - a.t); render(); }).catch(() => { S.txs = store.get('hearth.mytx.' + C.NET, []); });
         const z: any = parsePos(pos);
         if (pay !== null) S.payees = (pay ? pay.split(';') : []).map(r => { const [addr, label, st] = r.split('|'); const at = (store.get('hearth.at', {}))[addr] || null; return { id: addr, name: label || sh(addr), addr, at, st: addr === ALICE ? 'Accepted' : st[0].toUpperCase() + st.slice(1) }; });
         Object.assign(S, { st: z.st, res: z.res, ex: z.ex, exAt: z.exAt, cap: z.cap, guard: z.guard, mlock: z.mlock, stall: z.stall, exL: z.exL, exS: z.exS, orders: z.orders });
@@ -187,7 +191,7 @@
       if (!okRes(e) && !(e && e.type === 'ALREADY_CONNECTED')) throw new Error((e && e.message) || 'Connection was declined');
       const d = await account();
       applyAccount(d);
-      store.set('hearth.conn', 1);
+      store.set('hearth.conn.' + C.NET, 1);
       S.w = 1; S.ld = 1; M = null; rM();
       if (invite) render(); else if (S.route === 'home') location.hash = 'position'; else render();
       load();
@@ -217,10 +221,10 @@
     try {
       let r = await adena().SwitchNetwork(C.CHAIN);
       if (!okRes(r)) {
-        await adena().AddNetwork({ chainId: C.CHAIN, chainName: 'Gno.land Onyx', rpcUrl: C.RPC, indexerUrl: 'https://indexer.onyx.testnets.gno.land' });
+        await adena().AddNetwork({ chainId: C.CHAIN, chainName: C.CHAIN_NAME, rpcUrl: C.RPC, indexerUrl: C.INDEXER });
         r = await adena().SwitchNetwork(C.CHAIN);
       }
-    } catch (e) { toast('Could not switch network. Switch to Onyx (onyx-1) in Adena.'); }
+    } catch (e) { toast('Could not switch network. Switch to ' + C.CHAIN + ' in Adena.'); }
     await refreshAccount();
     M = null; rM(); render();
   }
@@ -252,9 +256,9 @@
       }
       M.s = 1; rM();
       M.h = (r.data && (r.data.hash || r.data.txHash)) || '';
-      if (M.h) { const mine = store.get('hearth.mytx', []); mine.unshift({ t: Date.now(), kind: title, hash: M.h, note: 'Signed in your wallet' }); store.set('hearth.mytx', mine.slice(0, 30)); }
+      if (M.h) { const mine = store.get('hearth.mytx.' + C.NET, []); mine.unshift({ t: Date.now(), kind: title, hash: M.h, note: 'Signed in your wallet' }); store.set('hearth.mytx.' + C.NET, mine.slice(0, 30)); }
       M.s = 2; rM();
-      if (C.KEEPER) setTimeout(() => fetch(C.KEEPER + '/api/notify?addr=' + ALICE, { mode: 'no-cors' }).catch(() => {}), 2500);
+      if (C.KEEPER) setTimeout(() => fetch(C.KEEPER + '/api/notify?addr=' + ALICE + C.KQ, { mode: 'no-cors' }).catch(() => {}), 2500);
       if (done) done();
       // A poll may already be reading; force a fresh read now and again shortly,
       // because the chain can take a moment to show the new state.
@@ -350,7 +354,7 @@
     iacc(x) { const owner = M.inv.owner, yes = x === '1'; send(yes ? 'Accept' : 'Decline', [py(yes ? 'Accept' : 'Decline', [owner])]); },
     connect() { M = { k: 'connect' }; rM(); },
     doconn() { M.s = 1; rM(); connect(); },
-    disc() { S.w = 0; S.payees = []; S.orders = []; S.feed = []; S.st = S.res = S.ex = S.cap = 0; S.guard = 0; store.set('hearth.conn', 0); store.set(CK, null); S.tg = false; location.hash = 'home'; render(); },
+    disc() { S.w = 0; S.payees = []; S.orders = []; S.feed = []; S.st = S.res = S.ex = S.cap = 0; S.guard = 0; store.set('hearth.conn.' + C.NET, 0); store.set(CK, null); S.tg = false; location.hash = 'home'; render(); },
     net() { switchNet(); },
     claim() { send('Claim', [v('ClaimWithdraw', [])]); },
     pause(x) { send('Pause order', [v('PauseOrder', [x])]); },
@@ -411,7 +415,7 @@
   let invite = null;
   { const m = location.hash.match(/^#accept=(g1[0-9a-z]{38})$/); if (m) { invite = m[1]; history.replaceState(null, '', location.pathname + '#home'); } }
   const checkInvite = () => { if (invite && S.w) { const o = invite; invite = null; openInvite(o); } };
-  const wasConnected = store.get('hearth.conn', 0);
+  const wasConnected = store.get('hearth.conn.' + C.NET, 0);
   // Adena injects itself a moment after the page loads, so wait for it
   // before deciding that nobody is connected.
   const waitAdena = async () => { for (let i = 0; i < 30 && !adena(); i++) await new Promise(r => setTimeout(r, 100)); return adena(); };
