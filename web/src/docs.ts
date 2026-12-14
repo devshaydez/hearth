@@ -221,7 +221,7 @@ function docsPage(id: string): string {
     side += `<a class="dl2${x.id === s.id ? ' on' : ''}" href="#docs/${x.id}" data-d="${x.d}"${x.id === s.id ? ' aria-current="page"' : ''}>${x.t}</a>`;
   });
   const WALLET = (window as any).S && (window as any).S.w;
-  return `<div class="nav"><a class="logo" href="#" data-a="go" data-x="home">${LOGO}Hearth</a><div class="pill"><button data-a="go" data-x="home">Home</button><button class="on" data-a="go" data-x="docs">Docs</button><button data-a="${WALLET ? 'go' : 'connect'}" data-x="position">${WALLET ? 'Open app' : 'Connect wallet'}</button></div><div class="bo"><a class="out" href="${(window as any).HEARTH_CONFIG?.GITHUB || 'https://github.com/devshaydez/hearth'}" target="_blank" rel="noopener">GitHub ↗</a></div></div>
+  return `<div class="nav"><a class="logo" href="#" data-a="go" data-x="home">${LOGO}Hearth</a><div class="pill"><button data-a="go" data-x="home">Home</button><button class="on" data-a="go" data-x="docs">Docs</button><button data-a="go" data-x="activity">Live activity</button></div><div class="bo"><a class="nd" href="#">Home</a><button class="btn pr" data-a="${WALLET ? 'go' : 'connect'}" data-x="position">${WALLET ? 'Open app' : 'Connect wallet'}</button></div></div>
   <div class="dx"><aside class="dside"><input class="in dq" type="search" placeholder="Search docs" aria-label="Search docs" oninput="dsearch(this.value)">${side}</aside>
   <article class="dmain"><div class="cap">${s.g}</div><h1 class="px dh">${s.t}</h1><div class="dbody">${s.h()}</div>
   <div class="dpn">${pv ? `<a class="dpv" href="#docs/${pv.id}"><span>Previous</span>${pv.t}</a>` : '<span></span>'}${nx ? `<a class="dpv nx" href="#docs/${nx.id}"><span>Next</span>${nx.t}</a>` : '<span></span>'}</div></article></div>`;
