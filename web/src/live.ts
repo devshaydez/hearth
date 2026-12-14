@@ -70,10 +70,11 @@
   const qint = async (pkg, expr) => { const m = (await qraw(pkg, expr)).match(/\((-?\d+)/); return m ? +m[1] : 0; };
 
   function parsePos(raw) {
-    const z: any = { st: 0, res: 0, ex: 0, exAt: 0, cap: 0, guard: 0, lastY: 0, mlock: 7, stall: 24, exL: true, exS: false, yl: { GNS: 0, wugnot: 0, tUSD: 0 }, earned: 0, orders: [] };
+    const z: any = { ownerTick: 0, st: 0, res: 0, ex: 0, exAt: 0, cap: 0, guard: 0, lastY: 0, mlock: 7, stall: 24, exL: true, exS: false, yl: { GNS: 0, wugnot: 0, tUSD: 0 }, earned: 0, orders: [] };
     if (!raw || raw === 'none') return z;
     for (const rec of raw.split(';')) {
       const f = rec.split('|');
+      if (f[0] === 'A') z.ownerTick = (+f[11] || 0) * 1000;
       if (f[0] === 'A') {
         z.st = +f[1] / U; z.res = +f[2] / U; z.ex = +f[3] / U; z.exAt = +f[4] * 1000; z.cap = +f[6] / U;
         if (f[9]) z.guard = { t: (+f[11] || 0) * 1000 || now(), txt: /LOCKUP/i.test(f[9]) ? 'GnoSwap’s lockup rose above your limit. Exit started.' : /STALL/i.test(f[9]) ? 'No yield arrived within your window. Exit started.' : 'Safety rule triggered: ' + f[9] + '. Exit started.' };
@@ -132,7 +133,7 @@
         const z: any = parsePos(pos);
         if (pay !== null) S.payees = (pay ? pay.split(';') : []).map(r => { const [addr, label, st] = r.split('|'); const at = (store.get('hearth.at', {}))[addr] || null; return { id: addr, name: label || sh(addr), addr, at, st: addr === ALICE ? 'Accepted' : st[0].toUpperCase() + st.slice(1) }; });
         Object.assign(S, { st: z.st, res: z.res, ex: z.ex, exAt: z.exAt, cap: z.cap, guard: z.guard, mlock: z.mlock, stall: z.stall, exL: z.exL, exS: z.exS, orders: z.orders });
-        S.lastY = z.lastY || now();
+        S.lastY = z.lastY || now(); S.ownerTick = z.ownerTick || 0;
         S.yl = z.yl; S.tot = { dep: z.st + z.res + z.ex, wd: 0, earned: z.earned, paid: 0, cp: z.cap };
         if (bal !== null && bal !== undefined) S.bal = bal / U;
         if (feed !== null) S.feed = buildFeed(feed);
@@ -247,7 +248,7 @@
       if (!okRes(r)) {
         const rej = r && /REJECT/i.test(String(r.type || r.message || ''));
         if (rej) { M.s = 3; rM(); return; }
-        M.s = 4; M.msg = 'Failed: ' + String((r && r.message) || 'the chain rejected it').slice(0, 160) + ' Nothing was spent except network fees.'; rM(); return;
+        M.s = 4; M.msg = /ticked too recently/i.test(String((r && r.message) || '')) ? 'The vault ran moments ago. Wait 30 seconds and press Run payouts now again.' : 'Failed: ' + String((r && r.message) || 'the chain rejected it').slice(0, 160) + ' Nothing was spent except network fees.'; rM(); return;
       }
       M.s = 1; rM();
       M.h = (r.data && (r.data.hash || r.data.txHash)) || '';
@@ -362,6 +363,8 @@
     },
     run() {
       if (need()) return;
+      const wait = Math.ceil(((S.ownerTick || 0) + 35000 - Date.now()) / 1000);
+      if (wait > 0 && wait < 40) { toast('The vault ran moments ago. Wait ' + wait + ' seconds and try again.'); return; }
       const before = (S.feed || []).length;
       send('Run the vault', [v('Harvest', []), v('Tick', [ALICE])], null, () => {
         const n = (S.feed || []).length - before;
