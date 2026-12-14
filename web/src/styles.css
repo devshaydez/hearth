@@ -203,3 +203,4 @@ select.in option{background:var(--bg);color:var(--ink)}
 @media(max-width:560px){.bw{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;width:100%;max-width:300px;text-align:center}}
 
 .pvf{max-width:1000px}
+.pvs{aspect-ratio:2040/700;overflow:hidden}.pvs img{height:100%;object-fit:cover;object-position:top left}
