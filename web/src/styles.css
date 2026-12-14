@@ -202,5 +202,5 @@ select.in option{background:var(--bg);color:var(--ink)}
 :root[data-theme="dark"] .pvs img.pi-l{display:none}:root[data-theme="dark"] .pvs img.pi-d{display:block}
 @media(max-width:560px){.bw{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;width:100%;max-width:300px;text-align:center}}
 
-.pvf{max-width:1000px}
+
 @media(min-width:861px){.nav{padding:10px 40px}.nav .pill{padding:4px;border-radius:15px}.nav .pill button{min-height:36px;padding:6px 14px;font-size:13.5px;border-radius:11px}.bo .btn{min-height:40px;padding:8px 20px;font-size:14px}.dside{top:76px;max-height:calc(100vh - 92px)}}
