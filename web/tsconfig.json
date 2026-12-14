@@ -8,5 +8,5 @@
     "noImplicitAny": false,
     "skipLibCheck": true
   },
-  "files": ["src/globals.d.ts", "src/config.ts", "src/app.ts", "src/live.ts"]
+  "files": ["src/globals.d.ts", "src/config.ts", "src/docs.ts", "src/app.ts", "src/live.ts"]
 }
