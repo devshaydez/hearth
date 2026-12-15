@@ -2,7 +2,7 @@
 // Pick with ?net=mainnet or ?net=testnet, or from Settings. The choice is remembered.
 const COMMON = {
   TG_BOT: 'hearthalerts_bot',
-  VIDEO_ID: '', // YouTube video id for the demo, e.g. 'dQw4w9WgXcQ'
+  VIDEO_ID: 'o8ACYrjR1Us', // YouTube id of the demo video
   LIVE: true,
   GITHUB: 'https://github.com/devshaydez/hearth',
 };

@@ -6,9 +6,11 @@
 
 A vault on Gno.land that keeps your GNS staked in GnoSwap's governance staker and pays your bills from the yield, on a schedule, with nobody pressing a button.
 
-[Live app](https://hearth-live.vercel.app/) · [Telegram bot](https://t.me/hearthalerts_bot) · [Vault on the explorer](https://onyx.testnets.gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault2) · [Deployments](DEPLOYMENTS.md)
+[Live app](https://hearth-live.vercel.app/) · [Demo video](https://youtu.be/o8ACYrjR1Us) · [Docs](https://hearth-live.vercel.app/#docs) · [Telegram bot](https://t.me/hearthalerts_bot) · [Vault on the explorer](https://onyx.testnets.gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault2) · [Deployments](DEPLOYMENTS.md)
 
 Built for the Gnome Tavern hackathon · Gno.land Onyx (`onyx-1`)
+
+[![Hearth demo video](https://img.youtube.com/vi/o8ACYrjR1Us/maxresdefault.jpg)](https://youtu.be/o8ACYrjR1Us)
 
 </div>
 
