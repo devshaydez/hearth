@@ -64,6 +64,18 @@ flowchart LR
 16. **Public on-chain audit.** One call proves stakes add up, nobody is credited more yield than was received, and the vault holds what it owes.
 17. **Built-in activity log.** Every payment, failure and Guard action is recorded by the contract and shown in the app.
 
+## Live on Gno.land mainnet
+
+All seven packages are deployed on `gnoland-1` under the same deployer and passed GPAS review. Realm: [`gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault2`](https://gno.land/r/g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax/hearth_vault2). Deploy transactions run from block 2347792 to 2347816 (vault: block 2347811, `Gl0jvcoM6cuQsz9Sk2h8GIk6QqOoxY98zuGKvXGTlsE=`).
+
+| Step on mainnet | What the chain recorded | Block | Transaction |
+| --- | --- | --- | --- |
+| Deposit 10 GNS | GNS moved from the wallet to the vault, on into GnoSwap's `gov/staker`, and 10 xGNS came back to the vault | 2365056 | [`EC4966813E93...B23F36`](https://gnoscan.io/transactions/details?txhash=EC4966813E930C8416AF46B0CDDC84B2D0132C18CB20ECEBA1F2827309B23F36) |
+| Add an order | 0.01 GNS every 300 seconds, funded from capital with a 0.02 GNS cap | 2365107 | [`BCAA86F0F775...10E1C8`](https://gnoscan.io/transactions/details?txhash=BCAA86F0F775638CFD5E52ACC6788BFF24AFCBC40F13AB91355391D59510E1C8) |
+| Harvest and run payouts | `Harvest` then `Tick` in one transaction | 2365110 | [`12C3D86024A7...FC8BDF`](https://gnoscan.io/transactions/details?txhash=12C3D86024A702D4883B9CD537A14CF1EB79A714FFD2D6B2DED26CBBE4FC8BDF) |
+
+Open the app on mainnet with `?net=mainnet`.
+
 ## Live on Onyx
 
 Deployer `g1a9m8nsyyzxzgarp3nafykn0msvz8rak5rejcax`
