@@ -71,8 +71,15 @@ All seven packages are deployed on `gnoland-1` under the same deployer and passe
 | Step on mainnet | What the chain recorded | Block | Transaction |
 | --- | --- | --- | --- |
 | Deposit 10 GNS | GNS moved from the wallet to the vault, on into GnoSwap's `gov/staker`, and 10 xGNS came back to the vault | 2365056 | [`EC4966813E93...B23F36`](https://gnoscan.io/transactions/details?txhash=EC4966813E930C8416AF46B0CDDC84B2D0132C18CB20ECEBA1F2827309B23F36) |
-| Add an order | 0.01 GNS every 300 seconds, funded from capital with a 0.02 GNS cap | 2365107 | [`BCAA86F0F775...10E1C8`](https://gnoscan.io/transactions/details?txhash=BCAA86F0F775638CFD5E52ACC6788BFF24AFCBC40F13AB91355391D59510E1C8) |
-| Harvest and run payouts | `Harvest` then `Tick` in one transaction | 2365110 | [`12C3D86024A7...FC8BDF`](https://gnoscan.io/transactions/details?txhash=12C3D86024A702D4883B9CD537A14CF1EB79A714FFD2D6B2DED26CBBE4FC8BDF) |
+| Add a fixed order | 0.01 GNS every 300 seconds, with a 0.02 GNS cap | 2365107 | [`BCAA86F0F775...10E1C8`](https://gnoscan.io/transactions/details?txhash=BCAA86F0F775638CFD5E52ACC6788BFF24AFCBC40F13AB91355391D59510E1C8) |
+| Harvest and run payouts | `Harvest` then `Tick` in one transaction. The order paid | 2365110 | [`12C3D86024A7...FC8BDF`](https://gnoscan.io/transactions/details?txhash=12C3D86024A702D4883B9CD537A14CF1EB79A714FFD2D6B2DED26CBBE4FC8BDF) |
+| Add a percent-of-yield order | 1% of new yield every 900 seconds, with no capital cap | 2365355 | [`778570C90378...7D49FC`](https://gnoscan.io/transactions/details?txhash=778570C90378F5CFC8C147F98D84D85579F4814DC56AA42507EC95A0997D49FC) |
+| Run payouts again | `Harvest` then `Tick` with both orders live | 2365370 | [`81FF87CA08E7...085BB8`](https://gnoscan.io/transactions/details?txhash=81FF87CA08E7CE923F1C36D31FF703FFBA902C0CD2E83672C14E463A14085BB8) |
+| Cancel an order | `CancelOrder`, order 1 | 2365385 | [`54E0DF83F0B1...C60A3A`](https://gnoscan.io/transactions/details?txhash=54E0DF83F0B1A0D849B63DBB0204292E69D4B7829147D8FA0375C6E5A4C60A3A) |
+| Pause an order | `PauseOrder`, order 2 | 2365395 | [`F147A9994319...C6D4DA`](https://gnoscan.io/transactions/details?txhash=F147A999431916DC316D7A014577712ECC417D34D5327D6C9FD48B1A33C6D4DA) |
+| Run payouts with the only order paused | `Harvest` then `Tick`. Nothing is processed and no payment event is emitted | 2365409 | [`D513105C0C01...424B60`](https://gnoscan.io/transactions/details?txhash=D513105C0C01A1141DA5EB6800F391D8B1C77A054CC73DECC2542CB2BA424B60) |
+| Move 1 GNS from stake to reserve | `MoveToReserve`, 1 GNS | 2365445 | [`27B159427296...F86BF6`](https://gnoscan.io/transactions/details?txhash=27B159427296DDC35E9E378A2E68032B814CD5B9FF72A2FF2F6B313EF2F86BF6) |
+| Set the Guard mandate | `SetMandate`: lockup limit 604800 s (7 days), stall window 86400 s (1 day), automatic exits off | 2365458 | [`BDDE1EFDFE0D...806AEE`](https://gnoscan.io/transactions/details?txhash=BDDE1EFDFE0DC0E6AF7BB82A5C8E7BED354A459D0F9413FB01CA482EE5806AEE) |
 
 Open the app on mainnet with `?net=mainnet`.
 
